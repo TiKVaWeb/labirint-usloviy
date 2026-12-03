@@ -30,7 +30,7 @@ nav {display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 14px} nav button {border-
 .beacon {display:grid;place-items:center;width:61%;height:72%;max-width:31px;background:#233b3d;color:#fff;border-radius:6px;font-size:clamp(.65rem,1.4vw,1.1rem);line-height:1}
 .signal-stop .beacon {color:#ffd7ca;border:3px solid #b6422e}.signal-go .beacon {color:#bcf9d3;border:3px solid #36855e}
 .crate {background:#f2dec0}.crate-icon {display:grid;place-items:center;width:67%;height:72%;color:#905027;background:#e8b478;border:2px solid #905027;border-radius:3px;font-size:1.04em}
-.flag {font:700 clamp(14px,2.4vw,28px)/1 sans-serif;color:#006349}.robot {width:64%;height:60%;position:relative;display:grid;place-items:center;border:2px solid #7e4c1b;border-radius:28% 28% 35% 35%;background:#ffbc63;box-shadow:0 2px 0 #976836;font-size:clamp(8px,1.3vw,16px)}
+.flag {font:700 clamp(14px,2.4vw,28px)/1 sans-serif;color:#006349}.robot {z-index:1;pointer-events:none;width:64%;height:60%;position:relative;display:grid;place-items:center;border:2px solid #7e4c1b;border-radius:28% 28% 35% 35%;background:#ffbc63;box-shadow:0 2px 0 #976836;font-size:clamp(8px,1.3vw,16px)}
 .robot::before {content:"";width:64%;height:46%;border-radius:5px;background:radial-gradient(circle at 29% 50%,#97ebd3 0 10%,transparent 13%),radial-gradient(circle at 70% 50%,#97ebd3 0 10%,transparent 13%),#173b3f}
 .carried {position:absolute;right:-33%;bottom:-27%;font-size:clamp(9px,1.35vw,16px);line-height:1;background:#ffedc5;border-radius:50%;padding:1px}
 .legend {display:flex;gap:5px 13px;flex-wrap:wrap;margin:7px 0;color:var(--sub);font-size:.79rem}
@@ -208,6 +208,10 @@ const states = courseLevels.map(newEditor);
 let levelIndex = 0;
 let caseIndex = 0;
 let execution;
+let playbackTimer = null;
+let movement = null;
+const moveDuration = 310;
+const stepInterval = 560;
 
 function newEditor(level) {
   const lesson = lessons[level.condition];
@@ -345,7 +349,7 @@ function showStatus(text, tone = "") {
   output.dataset.tone = tone;
 }
 
-function renderBoard() {
+function renderBoard(previous) {
   const board = get("board");
   const { position, history, situation } = execution;
   const map = situation.map;
@@ -388,6 +392,23 @@ function renderBoard() {
     fragment.append(cell);
   }));
   board.replaceChildren(fragment);
+  if (previous && previous !== position && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const cellAt = point => board.children[point.y * size + point.x];
+    const from = cellAt(previous).getBoundingClientRect();
+    const to = cellAt(position).getBoundingClientRect();
+    const robot = board.querySelector(".robot");
+    const animation = robot.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
+      { transform: "translate(0, 0)" }
+    ], { duration: moveDuration, easing: "ease-in-out" });
+    movement = animation;
+    animation.finished.then(() => {
+      if (movement === animation) {
+        movement = null;
+        syncMoveControls();
+      }
+    }, () => {});
+  }
   get("board-text").textContent = map.map((row, y) => {
     const cells = [...row].map((tile, x) => x === position.x && y === position.y
       ? "робот (" + cellNames[tile] + ")" : cellNames[tile]);
@@ -395,8 +416,15 @@ function renderBoard() {
   }).join("\n");
 }
 
-function renderProgress() {
-  renderBoard();
+function syncMoveControls() {
+  const ready = Boolean(execution.rule && editor().actions.yes && editor().actions.no);
+  const busy = movement !== null || playbackTimer !== null;
+  for (const id of ["step", "run"]) get(id).disabled = !ready || busy || execution.finished;
+  for (const id of ["check", "rule-check"]) get(id).disabled = !ready;
+}
+
+function renderProgress(previous) {
+  renderBoard(previous);
   for (const branch of ["yes", "no"]) {
     const section = get(branch);
     const state = editor();
@@ -430,9 +458,7 @@ function renderProgress() {
     });
     section.querySelectorAll("[data-command]").forEach(button => { button.disabled = commands.length >= maxCommands; });
   }
-  const ready = Boolean(execution.rule && editor().actions.yes && editor().actions.no);
-  for (const id of ["step", "run"]) get(id).disabled = !ready || execution.finished;
-  for (const id of ["check", "rule-check"]) get(id).disabled = !ready;
+  syncMoveControls();
   const situation = execution.situation;
   const condition = currentLevel().condition;
   const controls = lessons[condition].controls ?? {};
@@ -501,7 +527,19 @@ function buildBranches() {
   }
 }
 
+function stopClock() {
+  window.clearInterval(playbackTimer);
+  playbackTimer = null;
+}
+
+function stopPlayback() {
+  stopClock();
+  if (movement) movement.cancel();
+  movement = null;
+}
+
 function resetRobot(message) {
+  stopPlayback();
   const level = currentLevel();
   execution = createExecution(level, level.cases[caseIndex], editor());
   let prompt = "Предскажите действие робота. Нажмите «Шаг», чтобы проверить прогноз.";
@@ -520,11 +558,11 @@ function editProgram(branch, updated) {
   resetRobot();
 }
 
-function updateAfterMove() {
+function updateAfterMove(previous) {
   const explanation = describeRule(execution) + ". ";
   showStatus(execution.finished && execution.action !== execution.expected ? execution.message : explanation + execution.message,
     execution.finished ? (execution.passed ? "good" : "error") : "");
-  renderProgress();
+  renderProgress(previous);
 }
 
 function renderLevels() {
@@ -688,6 +726,7 @@ for (const id of ["first", "operator", "second"]) {
 get("case").onchange = event => switchCase(Number(event.target.value));
 
 function checkCases(kind) {
+  stopPlayback();
   const level = currentLevel();
   const state = editor();
   const trials = level.cases.map(s => createExecution(level, s, state));
@@ -716,24 +755,29 @@ function checkCases(kind) {
 }
 
 get("rule-check").onclick = () => checkCases("rule");
-get("step").onclick = () => {
-  if (execution.finished) return;
-  get("routes").open = true;
+function showNextStep() {
+  if (movement || execution.finished) return;
+  const previous = execution.position;
   if (!execution.started) {
     execution.started = true;
-    execution.message = execution.program.length ? "Следующее нажатие выполнит первую команду ветви." :
+    execution.message = execution.program.length ? "Следующая команда начнёт движение робота." :
       execution.action === "wait" ? "Ветвь пуста. Робот останется на старте." :
       "В этой ветви ещё нет команд.";
-    updateAfterMove();
-    return;
+  } else {
+    takeStep(execution);
   }
-  takeStep(execution);
-  updateAfterMove();
+  if (execution.finished) stopClock();
+  updateAfterMove(previous);
+}
+
+get("step").onclick = () => {
+  get("routes").open = true;
+  showNextStep();
 };
 get("run").onclick = () => {
   get("routes").open = true;
-  complete(execution);
-  updateAfterMove();
+  playbackTimer = window.setInterval(showNextStep, stepInterval);
+  showNextStep();
 };
 get("check").onclick = () => checkCases("program");
 get("reset").onclick = () => resetRobot();
