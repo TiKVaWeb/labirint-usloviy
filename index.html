@@ -17,7 +17,7 @@ nav {display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 14px} nav button {border-
 .panel,.import {background:#fff;border:1px solid var(--line);border-radius:17px;min-width:0;padding:19px}
 .caption {color:var(--sub);margin:4px 0 14px;font-size:.95rem}
 .scenario {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
-.branch-choice {display:flex;align-items:center;gap:8px;margin-top:8px}.branch-choice label {width:50px;color:#075b4b;font-size:.86rem;font-weight:700}.branch-choice select {max-width:100%;min-width:0;font-size:.94rem}.scenario label {font-weight:650;font-size:.88rem} #case {max-width:100%} #sensors {display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+.scenario label {font-weight:650;font-size:.88rem} #case {max-width:100%} #sensors {display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
 .sensor {display:inline-flex;align-items:center;gap:7px;background:#fafbf8;font-size:.9rem}.sensor[aria-pressed=true] {background:#fff3d8;border-color:#c89e4a}
 .board {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:3px;padding:8px;background:#bacdc1;border:1px solid #acbfb3;border-radius:11px}
 .cell {position:relative;display:grid;place-items:center;aspect-ratio:1.27;min-width:0;background:#f3f5e8;border-radius:4px;color:#0f654d;font-weight:800;font-size:clamp(.65rem,2vw,1.25rem)}
@@ -41,12 +41,18 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 .rule-box p {margin:8px 0 0;color:#315d50;font-size:.85rem}.rule-box button {margin-top:9px;color:#075b4b;border-color:#91b8a8;background:white}
 .rule-feedback {font-weight:580;margin-top:8px}.rule-feedback:empty {display:none}.counterexample {font-size:.91rem;margin:5px 0 7px;padding:8px 10px;background:#fff2df;border-left:3px solid #c57d2a}.result[aria-pressed=true] {border-color:#6f8782;box-shadow:inset 3px 0 #668079}
 [data-tone=error],.error {color:#963518} [data-tone=good],.good {color:#05664f}
-.routes {margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:9px 11px}.route-help {font-size:.87rem;color:var(--sub);margin:4px 0 8px}
-.branch {border-top:1px solid var(--line);padding:8px 0}.branch[data-active=true] {background:#e5f4ed;box-shadow:inset 3px 0 var(--teal);padding-left:7px}
-.branch-head,.add,.commands,.actions {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
-.branch-head {justify-content:space-between;font-size:.84rem}.branch-head button,.add button:last-child {font-size:.78rem;min-height:31px;padding:4px 7px}.add button {min-width:31px;min-height:32px;padding:2px 7px}
-.commands {min-height:24px;margin:4px 0;color:var(--sub);font-size:.83rem}.command {background:#f0f3ed;border-radius:4px;padding:1px 5px;color:var(--ink)}
-.command[data-step=done] {background:#b4dfcf}.command[data-step=next] {outline:2px solid #c78031}
+.programs {margin:12px 0}.program-help {font-size:.85rem;color:var(--sub);margin:7px 0}
+.branch {border:1px solid var(--line);border-left:4px solid #639888;border-radius:8px;padding:8px 10px;margin:6px 0}
+.branch[data-active=true] {background:#f0f8f2;border-left-color:#13775b}
+.branch-head,.add,.commands,.actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.branch-head {font-size:.88rem}.branch-head small {color:var(--sub);font-weight:450}
+.commands {min-height:26px;margin:5px 0;color:var(--sub);font-size:.82rem}
+.command {background:#f4f6ef;border:1px solid #bac9c1;border-radius:5px;padding:3px 6px;min-height:31px;font-size:.81rem}
+.command[data-step=done] {background:#c9e6d9}.command[data-step=next] {box-shadow:inset 0 -3px #cf842b}.command[aria-pressed=true] {outline:2px solid #26735e}
+.add select,.add button {font-size:.86rem;max-width:100%;min-height:35px;padding:4px 7px}.add label {font-size:.8rem;color:var(--sub)}
+.heading-line {font-size:.88rem;font-weight:650;margin-bottom:6px}
+.bearing {position:absolute;left:64%;top:-23%;display:grid;place-items:center;width:1.28em;height:1.28em;background:#133c48;color:white;border:1px solid white;border-radius:50%;line-height:1;font-family:Arial,sans-serif}
+.dock-a {background:#bedce9;color:#134458}.dock-b {background:#ffe0ac;color:#60420d}
 .actions {gap:6px}.actions button {font-size:.88rem}.actions .primary {background:var(--teal);color:white;border-color:var(--teal)}
 .status {display:block;margin:10px 0 0;padding:10px 11px;border-radius:7px;background:#f2f5ef;font-size:.9rem}
 .results {display:grid;gap:4px;margin-top:8px}.results:empty {display:none}.result {font-weight:500;min-height:32px;text-align:left;font-size:.83rem}
@@ -57,7 +63,7 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 </head>
 <body>
 <main>
-<header><span class="mark" aria-hidden="true">⑂</span><div><h1>Лабиринт условий</h1><p>Научите робота решать, когда идти прямо, а когда нужен обход.</p></div></header>
+<header><span class="mark" aria-hidden="true">⑂</span><div><h1>Лабиринт условий</h1><p>Выберите, что проверяет робот, и напишите команды для каждой ветви.</p></div></header>
 <nav id="levels" aria-label="Выбор учебного уровня"></nav>
 <div class="layout">
 <section class="panel" aria-labelledby="level-title">
@@ -65,8 +71,9 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 <div class="scenario" id="scenario"><label for="case">Ситуация</label><select id="case"></select></div>
 <div id="sensors" role="group" aria-label="Изменить исходные данные" hidden>
 </div>
+<p class="heading-line" id="heading"></p>
 <div class="board" id="board" role="img"></div>
-<p class="legend"><span>⚑ Выход</span><span><i class="swatch" style="background:#527362"></i>Стена</span><span id="gate-legend"></span></p>
+<p class="legend"><span id="goal-legend">⚑ Выход</span><span><i class="swatch" style="background:#527362"></i>Стена</span><span id="gate-legend"></span></p>
 <details class="text-map"><summary>Текстовая карта</summary><pre id="board-text"></pre></details>
 </section>
 <section class="panel" aria-labelledby="editor-title">
@@ -76,14 +83,15 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 <div class="rule-fields"><b>ЕСЛИ</b><select id="first" aria-label="Первый признак"></select>
 <select id="operator" aria-label="Логическая связка"><option value="">без связки</option><option value="and">И</option><option value="or">ИЛИ</option></select>
 <select id="second" aria-label="Второй признак"></select></div>
-<div class="branch-choice"><label for="then-action">ТО</label><select id="then-action" aria-label="Действие после ТО"></select></div>
-<div class="branch-choice"><label for="else-action">ИНАЧЕ</label><select id="else-action" aria-label="Действие после ИНАЧЕ"></select></div>
-<button id="rule-check" type="button">Проверить правило</button>
+<button id="rule-check" type="button">Проверить условие</button>
+</div>
+<div class="programs">
+<p class="program-help">«Вперёд» ведёт туда, куда смотрит робот. Поворот меняет направление на месте. Для движения по карте выберите сторону и число клеток. Нажмите на добавленную команду, чтобы изменить её.</p>
+<div id="branches"></div>
 </div>
 <p id="rule-feedback" class="rule-feedback" role="status"></p>
 <p id="counterexample" class="counterexample" hidden></p>
 <div class="results" id="results" aria-label="Проверенные ситуации"></div>
-<details class="routes" id="routes"><summary>Маршруты ТО и ИНАЧЕ</summary><p class="route-help" id="route-help"></p><div id="branches"></div></details>
 <div class="actions">
 <button id="check" class="primary" type="button">Проверить все</button><button id="step" type="button">Шаг</button>
 <button id="run" type="button">Пройти ситуацию</button><button id="reset" type="button">На старт</button></div>
@@ -102,6 +110,19 @@ const directions = {
   down: { x: 0, y: 1, icon: "↓", label: "вниз" },
   left: { x: -1, y: 0, icon: "←", label: "влево" }
 };
+const compass = ["up", "right", "down", "left"];
+const commands = {
+  forward: {label: "Вперёд", move: true}, back: {label: "Назад", move: true},
+  turnLeft: {label: "Налево 90°", turn: -1}, turnRight: {label: "Направо 90°", turn: 1},
+  turnBack: {label: "Разворот 180°", turn: 2},
+  left: {label: "Влево по карте", move: true}, right: {label: "Вправо по карте", move: true},
+  up: {label: "Вверх по карте", move: true}, down: {label: "Вниз по карте", move: true},
+  wait: {label: "Ждать на месте"}
+};
+function commandText(command) {
+  const spec = commands[command.kind];
+  return spec.label + (spec.move ? " × " + command.count : "");
+}
 const sensors = {
   clear: { label: "справа свободно", read: (s, p) => walkable(getTile(s.map, p.x + 1, p.y)) },
   blocked: { label: "справа стена", read: (s, p) => getTile(s.map, p.x + 1, p.y) === "#" },
@@ -115,34 +136,39 @@ const sensors = {
   red: { label: "сигнал красный", read: s => s.red },
   green: { label: "сигнал зелёный", read: s => !s.red },
   box: { label: "в проезде ящик", read: s => s.box },
-  noBox: { label: "проезд без ящика", read: s => !s.box }
+  noBox: { label: "проезд без ящика", read: s => !s.box },
+  parcelA: {label: "на посылке буква А", read: s => s.dock === "A"},
+  parcelB: {label: "на посылке буква Б", read: s => s.dock === "D"}
 };
-const straight = Array(6).fill("right");
+
 const gateActions = { direct: "проехать через ворота", detour: "ехать в обход" };
 const gateGoal = s => sensors.gate.read(s) ? "direct" : "detour";
 const lessons = {
   clear: {
     choices: ["left", "blocked", "clear"],
     goal: (s, p) => sensors.clear.read(s, p) ? "direct" : "wait",
-    actions: { direct: "идти к флажку", wait: "остаться на старте" }, routes: { direct: ["right", "right"], wait: [] },
+    actions: { direct: "идти к флажку", wait: "остаться на старте" },
     challenge: "Выберите, что проверить на старте. Задайте роботу действия для обоих ответов: «да» и «нет»."
   },
   gate: {
     choices: ["clear", "shut", "gate"], goal: gateGoal, actions: gateActions,
-    challenge: "Сформулируйте проверку и выберите два действия. Сначала испытайте правило, затем проложите маршруты стрелками."
+    challenge: "Какая проверка различит открытые и закрытые ворота? Запишите команды от старта до флажка для каждого ответа."
   },
   both: {
     choices: ["key", "power", "noKey", "noPower"], goal: gateGoal, actions: gateActions,
-    routes: { direct: straight, detour: ["up", ...straight, "down"] },
-    challenge: "Как робот решит, какой путь выбрать? Соберите условие из показаний датчиков и назначьте действие каждой ветви.",
+    challenge: "Как робот решит, какой путь выбрать? Соберите условие из показаний датчиков и постройте обе последовательности команд.",
     controls: {key: ["🔑 Ключ в рюкзаке", "есть", "нет"], power: ["ϟ Питание замка", "вкл.", "выкл."]}
   },
   warehouse: {
     choices: ["red", "box", "green", "noBox"], goal: s => s.red || s.box ? "detour" : "direct",
     actions: { direct: "ехать прямо", detour: "ехать в обход" },
-    routes: { direct: straight, detour: ["down", ...straight, "up"] },
     challenge: "Что будет при зелёном сигнале и ящике? Решите сами, что проверять в ЕСЛИ и куда ехать в каждой ветви.",
     controls: {red: ["Сигнал диспетчера", "красный", "зелёный"], box: ["Ящик в проезде", "есть", "нет"]}
+  },
+  sorting: {
+    choices: ["parcelA", "parcelB", "left"], goal: s => s.dock,
+    actions: {A: "подать посылку в окно А, глядя влево", D: "подать посылку в окно Б, глядя вправо"},
+    challenge: "Прочитайте метку до старта. Запрограммируйте путь к каждому окну и поворот для выдачи посылки."
   }
 };
 
@@ -195,15 +221,24 @@ const courseLevels = [
       map: [generatedMap.row1, generatedMap.row2.replace("O.", (red ? "R" : "L") + (box ? "B" : ".")),
         generatedMap.row3, generatedMap.row4, generatedMap.row5]
     }))
+  },
+  {
+    title: "Сортировочная станция", condition: "sorting", startHeading: "up",
+    task: "Робот стартует лицом вверх. У развилки отведите посылку к окну с её буквой. В окне А робот должен смотреть влево, в окне Б вправо.",
+    cases: ["A", "D"].map(dock => ({
+      name: dock === "A" ? "Посылка А" : "Посылка Б", dock,
+      map: ["#######", "#A...D#", "###.###", "###.###", "###S###", "#######"]
+    }))
   }
 ];
 const builtInCount = courseLevels.length;
 const cellNames = {
   "#": "стена", ".": "свободная клетка", S: "старт", G: "выход",
-  X: "закрытые ворота", O: "открытые ворота", R: "красный сигнал", L: "зелёный сигнал", B: "ящик"
+  A: "окно А", D: "окно Б", X: "закрытые ворота", O: "открытые ворота", R: "красный сигнал", L: "зелёный сигнал", B: "ящик"
 };
 const get = id => document.getElementById(id);
 const maxCommands = 20;
+const maxPathSteps = 20;
 const states = courseLevels.map(newEditor);
 let levelIndex = 0;
 let caseIndex = 0;
@@ -213,10 +248,9 @@ let movement = null;
 const moveDuration = 310;
 const stepInterval = 560;
 
-function newEditor(level) {
-  const lesson = lessons[level.condition];
-  const routes = Object.fromEntries(Object.keys(lesson.actions).map(key => [key, [...(lesson.routes?.[key] ?? [])]]));
-  return { routes, actions: { yes: "", no: "" }, rule: { first: "", operator: "", second: "" }, results: [], resultKind: "", feedback: "" };
+function newEditor() {
+  return { programs: { yes: [], no: [] }, selected: { yes: null, no: null },
+    rule: { first: "", operator: "", second: "" }, results: [], resultKind: "", feedback: "" };
 }
 
 function getTile(map, x, y) {
@@ -257,84 +291,96 @@ function readRule(rule, situation, start) {
 
 function truth(value) { return value ? "да" : "нет"; }
 
-function branchRoute(state, branch) {
-  return state.routes[state.actions[branch]] ?? [];
-}
-
 function createExecution(level, situation, state) {
   const start = locate(situation.map, "S");
   const rule = readRule(state.rule, situation, start);
   const lesson = lessons[level.condition];
   const expected = lesson.goal(situation, start);
   const branch = rule?.value ? "yes" : "no";
-  const action = state.actions[branch];
+  const dock = level.condition === "sorting";
   return {
-    situation, position: start, history: [start], program: branchRoute(state, branch), branch, rule, expected, action, next: 0,
-    label: lesson.actions[action], expectedLabel: lesson.actions[expected],
-    expectWait: expected === "wait", requireGate: ["gate", "both"].includes(level.condition) && expected === "direct",
+    situation, position: start, history: [start], program: state.programs[branch], branch, rule, expected,
+    next: 0, part: 0, heading: level.startHeading ?? "right", target: dock ? expected : "G",
+    finalHeading: dock ? (expected === "A" ? "left" : "right") : null,
+    expectedLabel: lesson.actions[expected], expectWait: expected === "wait",
+    requireGate: ["gate", "both"].includes(level.condition) && expected === "direct",
     usedGate: false, requireStraight: level.condition === "warehouse" && expected === "direct",
-    started: false, finished: false, passed: false, message: ""
+    started: false, finished: false, passed: false, message: "", failedCommand: null
   };
 }
 
 function branchText(value) { return value ? "ТО" : "ИНАЧЕ"; }
 
-function mismatch(state) {
-  return state.situation.name + ". " + describeRule(state) + ". По задаче нужно " +
-    state.expectedLabel + ".";
-}
-
 function describeRule(state) {
-  return state.rule.trace + " → " + branchText(state.rule.value) + " → " + state.label;
+  return state.rule.trace + " → " + branchText(state.rule.value);
 }
 
 function finish(state, passed, message) {
   state.finished = true;
-  state.passed = passed && state.action === state.expected;
-  state.message = state.action !== state.expected ? mismatch(state) : message;
+  state.passed = passed;
+  state.message = message;
+}
+
+function endProgram(state) {
+  if (state.expectWait) return finish(state, true, "Робот дождался на старте.");
+  if (getTile(state.situation.map, state.position.x, state.position.y) !== state.target) {
+    return finish(state, false, "Команды закончились. По заданию нужно " + state.expectedLabel + ".");
+  }
+  if (state.finalHeading && state.heading !== state.finalHeading) {
+    return finish(state, false, "Робот у нужного окна, но смотрит " + directions[state.heading].label +
+      ". Добавьте поворот, чтобы смотреть " + directions[state.finalHeading].label + ".");
+  }
+  if (state.requireGate && !state.usedGate) return finish(state, false, "Флажок достигнут обходом. Здесь нужно пройти через открытые ворота.");
+  finish(state, true, state.finalHeading ? "Посылка доставлена. Робот развёрнут к окну." : "Робот достиг выхода.");
 }
 
 function takeStep(state) {
   state.started = true;
+  const command = state.program[state.next];
+  if (!command) return finish(state, false, "Ветвь пуста. Добавьте команду, в том числе для ожидания.");
+  const spec = commands[command.kind];
+  const number = state.next + 1;
+  const headingIndex = compass.indexOf(state.heading);
+  const prefix = "Команда " + number + " («" + commandText(command) + "»). ";
+  function reject(message) {
+    state.failedCommand = state.next;
+    finish(state, false, prefix + message);
+  }
+  if (state.expectWait && command.kind !== "wait") return reject("Справа стена. По задаче робот должен ждать на старте.");
+  if (spec.move) {
+    let course = command.kind;
+    if (course === "forward") course = state.heading;
+    if (course === "back") course = compass[(headingIndex + 2) % 4];
+    const direction = directions[course];
+    const x = state.position.x + direction.x;
+    const y = state.position.y + direction.y;
+    const tile = getTile(state.situation.map, x, y);
+    const step = "Шаг " + (state.part + 1) + " из " + command.count + ". ";
+    if (!walkable(tile)) {
+      const obstacles = {X:"Ворота закрыты.", R:"Горит красный сигнал.", B:"На пути ящик."};
+      return reject(step + (obstacles[tile] ?? "На пути стена."));
+    }
+    if (state.requireStraight && course !== "right") return reject("Проезд открыт. Здесь нужен прямой маршрут.");
+    state.position = {x, y};
+    state.history.push(state.position);
+    state.usedGate ||= tile === "O";
+    state.message = prefix + step + "Робот идёт " + direction.label + ".";
+  } else if (spec.turn) {
+    state.heading = compass[(headingIndex + spec.turn + 4) % 4];
+    state.message = prefix + "Робот повернулся на месте и смотрит " + directions[state.heading].label + ".";
+  } else {
+    state.message = prefix + "Робот ждёт на месте.";
+  }
+  state.part += 1;
+  if (state.part === command.count) {
+    state.next += 1;
+    state.part = 0;
+  }
   if (state.next === state.program.length) {
-    if (state.expectWait) {
-      finish(state, state.next === 0, state.next === 0 ? "Робот остался на старте." : "Здесь робот должен остаться на старте.");
-    } else {
-      finish(state, false, "Команды закончились. Робот ещё не у выхода.");
-    }
-    return;
-  }
-  const direction = directions[state.program[state.next]];
-  const x = state.position.x + direction.x;
-  const y = state.position.y + direction.y;
-  const tile = getTile(state.situation.map, x, y);
-  if (!walkable(tile)) {
-    const obstacle = { X: "Робот упёрся в закрытые ворота.", R: "Прямой проезд закрыт красным сигналом.", B: "Проезд загорожен ящиком." };
-    finish(state, false, obstacle[tile] ?? "Робот упёрся в стену.");
-    return;
-  }
-  if (state.requireStraight && direction !== directions.right) {
-    finish(state, false, "Зелёный сигнал и свободный проезд. В этой ситуации нужен прямой маршрут.");
-    return;
-  }
-  if (state.expectWait) {
-    finish(state, false, "Здесь робот должен остаться на старте.");
-    return;
-  }
-  state.position = { x, y };
-  state.history.push(state.position);
-  state.next += 1;
-  state.usedGate ||= tile === "O";
-  state.message = `Шаг ${state.next}. Робот пошёл ${direction.label}.`;
-  if (tile === "G") {
-    if (state.next !== state.program.length) {
-      finish(state, false, "Робот уже у флажка, а в ветви остались команды. Уберите лишние шаги.");
-      return;
-    }
-    const passed = !state.requireGate || state.usedGate;
-    finish(state, passed, passed ? "Робот достиг выхода." : "Выход достигнут. В этой ситуации маршрут должен пройти через открытые ворота.");
-  } else if (state.next === state.program.length) {
-    finish(state, false, "Команды закончились. Робот ещё не у выхода.");
+    endProgram(state);
+  } else if (state.target === "G" && getTile(state.situation.map, state.position.x, state.position.y) === "G") {
+    state.failedCommand = state.part ? state.next : state.next - 1;
+    finish(state, false, prefix + "Флажок уже достигнут, но остались шаги или команды. Проверьте длину маршрута.");
   }
 }
 
@@ -349,30 +395,47 @@ function showStatus(text, tone = "") {
   output.dataset.tone = tone;
 }
 
+function trackMotion(animation) {
+  movement = animation;
+  animation.finished.then(() => {
+    if (movement === animation) {
+      movement = null;
+      syncMoveControls();
+    }
+  }, () => {});
+}
+
 function renderBoard(previous) {
   const board = get("board");
   const { position, history, situation } = execution;
   const map = situation.map;
   const size = map[0].length;
-  const target = locate(map, "G");
+  const target = locate(map, execution.target);
+  const bearing = directions[execution.heading];
+  get("heading").textContent = "Робот смотрит " + bearing.label + " " + bearing.icon;
+  get("goal-legend").textContent = execution.finalHeading ? "А и Б · окна выдачи" : "⚑ Выход";
   board.style.setProperty("--columns", size);
-  board.setAttribute("aria-label", `Карта ${size} на ${map.length}. Робот: строка ${position.y + 1}, столбец ${position.x + 1}. Выход: строка ${target.y + 1}, столбец ${target.x + 1}. ${situation.name}.`);
+  board.setAttribute("aria-label", `Карта ${size} на ${map.length}. Робот: строка ${position.y + 1}, столбец ${position.x + 1}. Цель: строка ${target.y + 1}, столбец ${target.x + 1}. Робот смотрит ${bearing.label}. ${situation.name}.`);
   const fragment = document.createDocumentFragment();
   map.forEach((row, y) => [...row].forEach((tile, x) => {
     const cell = document.createElement("span");
     cell.className = "cell";
     cell.title = `Строка ${y + 1}, столбец ${x + 1}: ${cellNames[tile]}`;
     cell.setAttribute("aria-hidden", "true");
-    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open", R: "signal-stop", L: "signal-go", B: "crate" }[tile];
+    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open", R: "signal-stop", L: "signal-go", B: "crate", A:"dock-a", D:"dock-b" }[tile];
     if (variant) cell.classList.add(variant);
     if (history.some(point => point.x === x && point.y === y)) cell.classList.add("trail");
     if (x === position.x && y === position.y) {
       const robot = document.createElement("span");
       robot.className = "robot";
-      if (situation.key) {
+      const arrow = document.createElement("span");
+      arrow.className = "bearing";
+      arrow.textContent = bearing.icon;
+      robot.append(arrow);
+      if (situation.key || situation.dock) {
         const key = document.createElement("span");
         key.className = "carried";
-        key.textContent = "🔑";
+        key.textContent = situation.key ? "🔑" : situation.dock === "A" ? "А" : "Б";
         robot.append(key);
       }
       cell.append(robot);
@@ -387,27 +450,27 @@ function renderBoard(previous) {
         symbol.className = tile === "B" ? "crate-icon" : "beacon";
         symbol.textContent = { R: "×", L: "↑", B: "⊠" }[tile];
         cell.append(symbol);
-      } else if (tile === "S") cell.textContent = "С";
+      } else cell.textContent = {S: "С", A: "А", D: "Б"}[tile] ?? "";
     }
     fragment.append(cell);
   }));
   board.replaceChildren(fragment);
-  if (previous && previous !== position && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (previous && previous.position !== position && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const cellAt = point => board.children[point.y * size + point.x];
-    const from = cellAt(previous).getBoundingClientRect();
+    const from = cellAt(previous.position).getBoundingClientRect();
     const to = cellAt(position).getBoundingClientRect();
     const robot = board.querySelector(".robot");
     const animation = robot.animate([
       { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
       { transform: "translate(0, 0)" }
     ], { duration: moveDuration, easing: "ease-in-out" });
-    movement = animation;
-    animation.finished.then(() => {
-      if (movement === animation) {
-        movement = null;
-        syncMoveControls();
-      }
-    }, () => {});
+    trackMotion(animation);
+  } else if (previous && previous.heading !== execution.heading && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const delta = (compass.indexOf(execution.heading) - compass.indexOf(previous.heading) + 4) % 4;
+    const degrees = (delta === 3 ? -1 : delta) * 90;
+    trackMotion(board.querySelector(".bearing").animate([
+      {transform: "rotate(" + (-degrees) + "deg)"}, {transform: "rotate(0deg)"}
+    ], {duration: moveDuration, easing: "ease-in-out"}));
   }
   get("board-text").textContent = map.map((row, y) => {
     const cells = [...row].map((tile, x) => x === position.x && y === position.y
@@ -417,10 +480,11 @@ function renderBoard(previous) {
 }
 
 function syncMoveControls() {
-  const ready = Boolean(execution.rule && editor().actions.yes && editor().actions.no);
+  const ready = Boolean(execution.rule);
   const busy = movement !== null || playbackTimer !== null;
-  for (const id of ["step", "run"]) get(id).disabled = !ready || busy || execution.finished;
-  for (const id of ["check", "rule-check"]) get(id).disabled = !ready;
+  for (const id of ["step", "run"]) get(id).disabled = !ready || !execution.program.length || busy || execution.finished;
+  get("rule-check").disabled = !ready;
+  get("check").disabled = !ready || !(editor().programs.yes.length || editor().programs.no.length);
 }
 
 function renderProgress(previous) {
@@ -428,35 +492,46 @@ function renderProgress(previous) {
   for (const branch of ["yes", "no"]) {
     const section = get(branch);
     const state = editor();
-    const lesson = lessons[currentLevel().condition];
-    const action = state.actions[branch];
-    const commands = branchRoute(state, branch);
-    section.querySelector(".branch-head b").textContent = (branch === "yes" ? "ТО" : "ИНАЧЕ") + (action ? " · " + lesson.actions[action] : "");
-    const editable = Boolean(action) && !lesson.routes;
-    section.querySelector(".add").hidden = !editable;
-    section.querySelector("[data-clear]").hidden = !editable;
+    const program = state.programs[branch];
+    const selected = state.selected[branch];
     const sequence = section.querySelector(".commands");
     section.dataset.active = execution.started && execution.branch === branch;
     sequence.replaceChildren();
-    if (commands.length === 0) {
-      const empty = document.createElement("span");
-      empty.className = "empty";
-      empty.textContent = !action ? "Выберите действие в правиле." : action === "wait" ? "Робот ждёт на стартовой клетке." : "Добавьте шаги маршрута.";
-      sequence.append(empty);
-    }
-    commands.forEach((key, index) => {
-      const command = document.createElement("span");
-      command.className = "command";
-      command.textContent = directions[key].icon;
-      command.setAttribute("role", "img");
-      command.setAttribute("aria-label", directions[key].label);
+    if (!program.length) sequence.textContent = "Добавьте первую команду.";
+    program.forEach((op, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "command";
+      button.textContent = (index + 1) + ". " + commandText(op);
+      button.setAttribute("aria-pressed", String(selected === index));
       if (section.dataset.active === "true") {
-        if (index < execution.next) command.dataset.step = "done";
-        else if (index === execution.next && !execution.finished) command.dataset.step = "next";
+        if (index < execution.next) button.dataset.step = "done";
+        if (index === execution.failedCommand || (index === execution.next && !execution.finished)) button.dataset.step = "next";
       }
-      sequence.append(command);
+      button.onclick = () => {
+        stopPlayback();
+        state.selected[branch] = index;
+        renderProgress();
+        section.querySelector("[data-kind]").focus();
+      };
+      sequence.append(button);
     });
-    section.querySelectorAll("[data-command]").forEach(button => { button.disabled = commands.length >= maxCommands; });
+    const kind = section.querySelector("[data-kind]");
+    const count = section.querySelector("[data-count]");
+    // Only reload the form when a different instruction is selected.
+    const formKey = levelIndex + "/" + (selected ?? "new");
+    if (section.dataset.formKey !== formKey) {
+      kind.value = selected === null ? "forward" : program[selected].kind;
+      count.value = selected === null ? "1" : String(program[selected].count);
+      section.dataset.formKey = formKey;
+    }
+    section.querySelector("[data-distance]").hidden = !commands[kind.value].move;
+    const save = section.querySelector("[data-save]");
+    save.textContent = selected === null ? "Добавить" : "Заменить";
+    save.disabled = selected === null && program.length >= maxCommands;
+    section.querySelector("[data-remove]").hidden = selected === null;
+    section.querySelector("[data-cancel]").hidden = selected === null;
+    section.querySelector("[data-total]").textContent = program.length + "/" + maxCommands;
   }
   syncMoveControls();
   const situation = execution.situation;
@@ -470,7 +545,7 @@ function renderProgress(previous) {
   if (condition === "warehouse") {
     legend.textContent = (situation.red ? "× Красный сигнал" : "↑ Зелёный сигнал") + (situation.box ? " · ⊠ Ящик" : " · Проезд без ящика");
   } else {
-    legend.textContent = condition === "clear" ? "" :
+    legend.textContent = ["clear", "sorting"].includes(condition) ? "" :
       sensors.gate.read(situation) ? "▏ ▕ Ворота открыты" : "▥ Ворота закрыты";
   }
   const selected = editor().results[caseIndex];
@@ -487,7 +562,7 @@ function renderProgress(previous) {
     button.className = "result " + (result.pass ? "good" : "error");
     button.setAttribute("aria-pressed", String(caseIndex === index));
     button.textContent = (result.pass ? "✓ " : "× ") + currentLevel().cases[index].name + " · " +
-      branchText(result.actual) + " → " + result.label + (result.pass ? "" : " · разобрать");
+      branchText(result.actual) + (result.label ? " · " + result.label : "") + (result.pass ? "" : " · разобрать");
     button.onclick = () => {
       switchCase(index);
       showStatus(result.detail, result.pass ? "good" : "error");
@@ -503,26 +578,38 @@ function buildBranches() {
     section.className = "branch";
     section.id = branch;
     section.setAttribute("aria-label", branchNames[branch]);
-    section.innerHTML = `<div class="branch-head"><b>${title}</b><button type="button" data-clear>Очистить</button></div>
-      <div class="commands"></div><div class="add"></div>`;
-    section.querySelector("[data-clear]").setAttribute("aria-label", `Очистить ${branchNames[branch]}`);
-    section.querySelector("[data-clear]").onclick = () => editProgram(branch, []);
-    const toolbar = section.querySelector(".add");
-    for (const [key, direction] of Object.entries(directions)) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.command = key;
-      button.textContent = direction.icon;
-      button.setAttribute("aria-label", `Добавить команду ${direction.label}, ${branchNames[branch]}`);
-      button.onclick = () => editProgram(branch, [...branchRoute(editor(), branch), key]);
-      toolbar.append(button);
+    section.innerHTML = `<div class="branch-head"><b>${title}</b><small data-total></small></div>
+      <div class="commands"></div><div class="add"><select data-kind aria-label="Команда, ${branchNames[branch]}"></select>
+      <label data-distance>Клеток <select data-count aria-label="Число клеток, ${branchNames[branch]}"></select></label>
+      <button type="button" data-save>Добавить</button><button type="button" data-remove>Удалить</button>
+      <button type="button" data-cancel>Отмена</button></div>`;
+    const kind = section.querySelector("[data-kind]");
+    const count = section.querySelector("[data-count]");
+    for (const [key, spec] of Object.entries(commands)) kind.add(new Option(spec.label, key));
+    for (let n = 1; n <= 20; n++) count.add(new Option(String(n), n));
+    kind.onchange = () => { section.querySelector("[data-distance]").hidden = !commands[kind.value].move; };
+    section.querySelector("[data-save]").onclick = () => {
+      const state = editor();
+      const program = state.programs[branch];
+      const index = state.selected[branch] ?? program.length;
+      if (index >= maxCommands) return;
+      program[index] = {kind: kind.value, count: commands[kind.value].move ? Number(count.value) : 1};
+      finishEdit();
+    };
+    section.querySelector("[data-remove]").onclick = () => {
+      editor().programs[branch].splice(editor().selected[branch], 1);
+      finishEdit();
+    };
+    section.querySelector("[data-cancel]").onclick = () => {
+      editor().selected[branch] = null;
+      stopPlayback();
+      renderProgress();
+    };
+    function finishEdit() {
+      editor().selected[branch] = null;
+      if (editor().resultKind === "program") clearResults();
+      resetRobot();
     }
-    const undo = document.createElement("button");
-    undo.type = "button";
-    undo.textContent = "Убрать последнюю";
-    undo.setAttribute("aria-label", `Убрать последнюю команду, ${branchNames[branch]}`);
-    undo.onclick = () => editProgram(branch, branchRoute(editor(), branch).slice(0, -1));
-    toolbar.append(undo);
     get("branches").append(section);
   }
 }
@@ -545,22 +632,16 @@ function resetRobot(message) {
   let prompt = "Предскажите действие робота. Нажмите «Шаг», чтобы проверить прогноз.";
   if (!execution.rule) {
     prompt = editor().rule.first && editor().rule.operator ? "Выберите второй признак для связки." : "С чего начнётся ваше правило? Заполните строку ЕСЛИ.";
-  } else if (!editor().actions.yes || !editor().actions.no) {
-    prompt = "Назначьте действие для каждой ветви: ТО и ИНАЧЕ.";
+  } else if (!execution.program.length) {
+    prompt = "Запишите команды ТО и ИНАЧЕ. Для остановки выберите «Ждать на месте».";
   }
   showStatus(message ?? prompt);
   renderProgress();
 }
 
-function editProgram(branch, updated) {
-  editor().routes[editor().actions[branch]] = updated;
-  if (editor().resultKind === "program") clearResults();
-  resetRobot();
-}
-
 function updateAfterMove(previous) {
   const explanation = describeRule(execution) + ". ";
-  showStatus(execution.finished && execution.action !== execution.expected ? execution.message : explanation + execution.message,
+  showStatus(explanation + execution.message,
     execution.finished ? (execution.passed ? "good" : "error") : "");
   renderProgress(previous);
 }
@@ -591,16 +672,9 @@ function chooseLevel(index) {
   const lesson = lessons[level.condition];
   const compound = Boolean(lesson.controls);
   get("challenge").textContent = lesson.challenge;
-  for (const [id, branch] of [["then-action", "yes"], ["else-action", "no"]]) {
-    const select = get(id);
-    const options = Object.entries(lesson.actions).map(([key, label]) => new Option(label, key));
-    select.replaceChildren(new Option("Выберите действие…", ""), ...options);
-    select.value = editor().actions[branch];
-    select.onchange = () => {
-      editor().actions[branch] = select.value;
-      clearResults();
-      resetRobot();
-    };
+  for (const branch of ["yes", "no"]) {
+    editor().selected[branch] = null;
+    delete get(branch).dataset.formKey;
   }
   const controlIds = Object.keys(lesson.controls ?? {});
   get("sensors").replaceChildren(...controlIds.map(id => {
@@ -614,9 +688,6 @@ function chooseLevel(index) {
     };
     return button;
   }));
-  get("route-help").textContent = level.condition === "gate" ? "Задайте стрелками путь для каждого выбранного действия. Один шаг ведёт в соседнюю клетку." :
-    "Робот выполняет выбранные вами действия по этим маршрутам. Кнопка «Шаг» показывает движение по клеткам.";
-  get("routes").open = false;
   get("scenario").hidden = compound;
   get("sensors").hidden = !compound;
   const rule = editor().rule;
@@ -643,7 +714,7 @@ function hasPath(map, useGate) {
       if (!useGate || current.passedGate) return true;
       continue;
     }
-    if (current.distance >= maxCommands) continue;
+    if (current.distance >= maxPathSteps) continue;
     for (const direction of Object.values(directions)) {
       const x = current.x + direction.x;
       const y = current.y + direction.y;
@@ -733,23 +804,23 @@ function checkCases(kind) {
   if (kind === "program") trials.forEach(complete);
   state.resultKind = kind;
   state.results = trials.map(trial => {
-    const correct = trial.action === trial.expected;
-    const pass = kind === "rule" ? correct : trial.passed;
-    const detail = !correct ? mismatch(trial) : describeRule(trial) + ". " +
-      (kind === "program" ? trial.message : "По задаче нужно " + trial.expectedLabel + ".");
-    return { pass, actual: trial.rule.value, label: trial.label, detail };
+    const conflict = trials.find(other => other.branch === trial.branch && other.expected !== trial.expected);
+    const separation = conflict ? "Ситуации «" + trial.situation.name + "» и «" + conflict.situation.name +
+      "» попали в одну ветвь, хотя роботу нужны разные действия." : "В этой ситуации нужно " + trial.expectedLabel + ".";
+    const pass = kind === "rule" ? !conflict : trial.passed;
+    const detail = describeRule(trial) + ". " + (kind === "rule" ? separation :
+      trial.message + (!pass && conflict ? " " + separation : ""));
+    return {pass, actual: trial.rule.value, label: kind === "rule" ? "" : (pass ? "готово" : "проверить команды"), detail};
   });
   const failed = state.results.findIndex(r => !r.pass);
   const count = state.results.filter(r => r.pass).length;
-  state.feedback = (kind === "rule" ? "Правило" : "Весь алгоритм") + ": " + count + " из " + trials.length + ".";
+  state.feedback = kind === "rule" ? (failed < 0 ? "Условие различает нужные ситуации." : "Условие объединяет ситуации с разными целями.") :
+    "Весь алгоритм: " + count + " из " + trials.length + ".";
   if (failed >= 0) caseIndex = failed;
   execution = trials[caseIndex];
   get("case").value = String(caseIndex);
-  const routing = kind === "rule" && failed < 0 && level.condition === "gate";
-  if (routing) get("routes").open = true;
-  const success = kind === "program" ? "Уровень пройден. Одно правило работает во всех ситуациях." :
-    routing ? "Правило верно. Заполните маршруты ТО и ИНАЧЕ, затем нажмите «Проверить все»." :
-    "Правило верно. Проверьте, как робот выполнит выбранную ветвь.";
+  const success = kind === "program" ? "Уровень пройден. Обе ветви программы проверены." :
+    "Теперь проверьте, куда приведут команды каждой ветви.";
   showStatus(failed < 0 ? success : state.results[failed].detail, failed < 0 ? "good" : "error");
   renderProgress();
 }
@@ -757,11 +828,10 @@ function checkCases(kind) {
 get("rule-check").onclick = () => checkCases("rule");
 function showNextStep() {
   if (movement || execution.finished) return;
-  const previous = execution.position;
+  const previous = {position: execution.position, heading: execution.heading};
   if (!execution.started) {
     execution.started = true;
     execution.message = execution.program.length ? "Следующая команда начнёт движение робота." :
-      execution.action === "wait" ? "Ветвь пуста. Робот останется на старте." :
       "В этой ветви ещё нет команд.";
   } else {
     takeStep(execution);
@@ -771,11 +841,9 @@ function showNextStep() {
 }
 
 get("step").onclick = () => {
-  get("routes").open = true;
   showNextStep();
 };
 get("run").onclick = () => {
-  get("routes").open = true;
   playbackTimer = window.setInterval(showNextStep, stepInterval);
   showNextStep();
 };
@@ -790,7 +858,7 @@ get("load").onclick = () => {
   try {
     const index = builtInCount;
     courseLevels[index] = parseCustom(get("custom").value);
-    states[index] = newEditor(courseLevels[index]);
+    states[index] = newEditor();
     chooseLevel(index);
     history.replaceState(null, "", location.pathname + location.search);
     status.className = "";
