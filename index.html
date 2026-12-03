@@ -3,171 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Лабиринт условий — тренажёр по информатике</title>
+<title>Лабиринт условий · Информатика</title>
 <style>
-  :root {
-    color-scheme: dark;
-    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: #eaf2ff;
-    background: #0b1323;
-    --surface: #142137;
-    --edge: #2e405d;
-    --muted: #afc0d8;
-    --mint: #79e2c1;
-    --amber: #ffca7a;
-    --danger: #ff9e9f;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; }
-  main { width: min(1136px, 100% - 40px); margin: 0 auto; padding: 32px 0 40px; }
-  h1, h2, p { margin: 0; }
-  h1 { font-size: clamp(1.9rem, 5vw, 3.25rem); letter-spacing: -.045em; line-height: 1.12; }
-  h2 { font-size: 1.15rem; letter-spacing: -.014em; }
-  header p { color: var(--muted); margin-top: 7px; }
-  .eyebrow { color: var(--mint); font-size: .82rem; font-weight: 700; margin-bottom: 6px; }
-  button, select, textarea { font: inherit; }
-  button, select {
-    background: #1a2b45; color: inherit; border: 1px solid var(--edge);
-    border-radius: 9px; min-height: 42px; padding: 7px 12px;
-  }
-  button { cursor: pointer; font-weight: 650; }
-  button:not(:disabled):hover, select:hover { background: #263b5b; }
-  button:disabled { opacity: .48; cursor: default; }
-  :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-  nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 18px; }
-  nav button[aria-pressed="true"] { background: #183a36; border-color: #58bb9c; color: var(--mint); }
-  .layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 15px; align-items: start; }
-  .panel, details { background: var(--surface); border: 1px solid var(--edge); border-radius: 15px; }
-  .panel { padding: 17px; min-width: 0; }
-  .caption { color: var(--muted); font-size: .92rem; margin: 3px 0 12px; }
-  .scenario { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; margin-bottom: 12px; }
-  .scenario label { font-size: .9rem; font-weight: 700; }
-  .scenario select { flex: 1 1 14rem; min-width: 0; }
-  .board {
-    display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    gap: 3px; padding: 6px; border-radius: 10px; background: #0c1628;
-  }
-  .cell {
-    display: grid; place-items: center; aspect-ratio: 1.23; min-width: 0;
-    border-radius: 4px; border: 1px solid #304b66; background: #192c43;
-    color: #c8d9ec; font-weight: 750; font-size: clamp(.63rem, 2.2vw, 1.15rem);
-  }
-  .wall { background: repeating-linear-gradient(135deg, #2b3d58 0 5px, #253650 5px 10px); border-color: #3b5270; }
-  .trail { background: #234742; border-color: #396e62; }
-  .start { outline: 1px dashed #8babc8; outline-offset: -4px; }
-  .goal { color: var(--mint); background: #163c36; border-color: #579a86; }
-  .closed { background: #55362c; color: var(--amber); border-color: #af7852; }
-  .open { background: #183b42; color: #9ee4ef; border-color: #579aa4; }
-  .robot {
-    width: 71%; max-width: 34px; aspect-ratio: 1.3; border-radius: 23%; position: relative;
-    background: var(--mint); border: 2px solid #c3ffe8; box-shadow: 0 0 10px #79e2c144;
-  }
-  .robot::before {
-    content: ""; position: absolute; left: 24%; top: 27%; width: 15%; aspect-ratio: 1;
-    border-radius: 50%; background: #102c32; box-shadow: .63em 0 #102c32;
-    font-size: clamp(.28rem, 1.4vw, .85rem);
-  }
-  .robot::after {
-    content: ""; position: absolute; width: 35%; left: 32%; top: 65%; height: 2px;
-    border-radius: 2px; background: #1c4c50;
-  }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 13px; font-size: .82rem; color: var(--muted); margin-top: 9px; }
-  .status {
-    display: block; min-height: 49px; margin-top: 10px; border-radius: 8px;
-    background: #0e192b; padding: 8px 10px; color: #e2ebfc; font-size: .9rem;
-  }
-  .status[data-tone="good"], .result.good { color: var(--mint); }
-  .status[data-tone="error"], .result.error, .error { color: var(--danger); }
-  .condition {
-    margin: 10px 0; border: 1px solid #557596; background: #192d47; border-radius: 9px;
-    padding: 8px 11px; font-weight: 650;
-  }
-  .condition strong { color: #9bd4ff; margin-right: 7px; }
-  .branch { border: 1px solid var(--edge); background: #101c2f; border-radius: 10px; padding: 9px; margin-top: 8px; }
-  .branch[data-active="true"] { border-color: #72c4ae; }
-  .branch-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .branch-head b { font-size: .9rem; }
-  .branch-head button { font-size: .8rem; min-height: 34px; padding: 4px 8px; }
-  .commands { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 29px; margin: 4px 0; }
-  .command {
-    border-radius: 6px; display: inline-grid; place-items: center; min-width: 27px;
-    border: 1px solid #546c8e; background: #243854; color: #e8f5ff; font-weight: 750;
-  }
-  .command[data-step="done"] { background: #20483f; border-color: #559d89; }
-  .command[data-step="next"] { outline: 2px solid var(--amber); outline-offset: 1px; }
-  .empty { color: var(--muted); font-size: .82rem; }
-  .add { display: flex; gap: 5px; flex-wrap: wrap; }
-  .add button { min-height: 37px; min-width: 43px; padding: 3px 6px; }
-  .add button:last-child { margin-left: auto; font-size: .82rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  button.primary { color: #0d2926; background: var(--mint); border-color: #a5f5dd; }
-  button.primary:not(:disabled):hover { background: #a0f1d7; }
-  .results { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 10px; }
-  .result { color: var(--muted); font-size: .78rem; }
-  details { margin-top: 15px; padding: 11px 15px; }
-  summary { cursor: pointer; font-weight: 700; }
-  details p { margin: 6px 0; }
-  .text-map { margin-top: 6px; padding: 0; border: 0; background: transparent; font-size: .83rem; }
-  .text-map pre { overflow: auto; border-radius: 8px; padding: 8px; background: #0e192b; }
-  details label { display: block; margin-top: 8px; }
-  textarea {
-    width: 100%; min-height: 115px; resize: vertical; padding: 8px;
-    background: #0e192b; color: inherit; border: 1px solid var(--edge); border-radius: 8px;
-    font-family: ui-monospace, Consolas, monospace;
-  }
-  @media (max-width: 760px) {
-    main { width: min(100% - 24px, 550px); padding-top: 20px; }
-    .layout { grid-template-columns: 1fr; }
-    .panel { padding: 12px; }
-  }
+:root { color-scheme:light; --ink:#142e31; --sub:#465e60; --line:#cbd8d3; --teal:#086654; --pale:#e7f4ed; --orange:#f4ae59; --paper:#f6f7f1; font:16px/1.45 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:var(--paper); }
+* {box-sizing:border-box} body {margin:0} main {width:min(1150px,calc(100% - 48px)); margin:auto; padding:24px 0 42px}
+h1,h2,h3,p {margin:0} h1 {font-size:clamp(2rem,4vw,3rem);line-height:1.04;letter-spacing:-.055em} h2 {font-size:1.45rem;letter-spacing:-.035em} h3 {font-size:.98rem}
+header {display:flex;align-items:center;gap:14px} header p {margin-top:5px;color:var(--sub)}
+.mark {background:var(--teal);color:white;border-radius:13px;width:54px;height:54px;display:grid;place-items:center;flex:none;font:700 33px/1 monospace}
+button,select,textarea {font:inherit;color:inherit} button,select {min-height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 11px} button {font-weight:620;cursor:pointer} button:disabled {opacity:.55;cursor:default}
+button:not(:disabled):hover,summary:hover {border-color:var(--teal);color:var(--teal)} :focus-visible {outline:3px solid #ca6715;outline-offset:3px}
+nav {display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 14px} nav button {border-radius:24px;background:transparent} nav button[aria-pressed=true] {color:white;background:var(--ink);border-color:var(--ink)}
+.layout {display:grid;grid-template-columns:1fr 1.06fr;gap:16px;align-items:start}
+.panel,.import {background:#fff;border:1px solid var(--line);border-radius:17px;min-width:0;padding:19px}
+.caption {color:var(--sub);margin:4px 0 14px;font-size:.95rem}
+.scenario {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.scenario label {font-weight:650;font-size:.88rem} #case {max-width:100%} #sensors {display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+.sensor {display:inline-flex;align-items:center;gap:7px;background:#fafbf8;font-size:.9rem}.sensor[aria-pressed=true] {background:#fff3d8;border-color:#c89e4a}
+.board {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:3px;padding:8px;background:#bacdc1;border:1px solid #acbfb3;border-radius:11px}
+.cell {position:relative;display:grid;place-items:center;aspect-ratio:1.27;min-width:0;background:#f3f5e8;border-radius:4px;color:#0f654d;font-weight:800;font-size:clamp(.65rem,2vw,1.25rem)}
+.wall {background:repeating-linear-gradient(145deg,transparent 0 8px,#69877555 8px 9px),#527362;box-shadow:inset 0 -3px #385d4b}
+.trail {background:#c9ecce}.trail:not(.start,.goal,.closed,.open)::before {content:"";position:absolute;background:#80b596;width:16%;aspect-ratio:1;border-radius:50%}
+.start {outline:1px dashed #829981;outline-offset:-4px}.goal {background:#c6ebcd}.open {background:#d6efdf}.closed {background:#ffdfaf}
+.gate-icon {display:block;width:60%;height:62%;border-left:3px solid #257d61;border-right:3px solid #257d61}
+.closed .gate-icon {border-color:#945a20;background:repeating-linear-gradient(90deg,transparent 0 18%,#995921 19% 30%,transparent 31% 37%);border-top:3px solid #945a20}
+.flag {font:700 clamp(14px,2.4vw,28px)/1 sans-serif;color:#006349}.robot {width:64%;height:60%;position:relative;display:grid;place-items:center;border:2px solid #7e4c1b;border-radius:28% 28% 35% 35%;background:#ffbc63;box-shadow:0 2px 0 #976836;font-size:clamp(8px,1.3vw,16px)}
+.robot::before {content:"";width:64%;height:46%;border-radius:5px;background:radial-gradient(circle at 29% 50%,#97ebd3 0 10%,transparent 13%),radial-gradient(circle at 70% 50%,#97ebd3 0 10%,transparent 13%),#173b3f}
+.carried {position:absolute;right:-33%;bottom:-27%;font-size:clamp(9px,1.35vw,16px);line-height:1;background:#ffedc5;border-radius:50%;padding:1px}
+.legend {display:flex;gap:5px 13px;flex-wrap:wrap;margin:7px 0;color:var(--sub);font-size:.79rem}
+.legend .swatch {display:inline-block;vertical-align:middle;width:11px;height:11px;border-radius:3px;margin-right:4px}
+summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(--sub)} pre {overflow:auto}
+.rule-box {margin-top:12px;background:var(--pale);border-left:4px solid var(--teal);border-radius:7px;padding:11px}
+.rule-fields {display:flex;gap:7px;flex-wrap:wrap;align-items:center}.rule-fields b {color:#075b4b;font-size:.86rem}.rule-fields select {min-width:0;max-width:100%;font-size:.94rem}
+.rule-box p {margin:8px 0 0;color:#315d50;font-size:.85rem}.rule-box button {margin-top:9px;color:#075b4b;border-color:#91b8a8;background:white}
+.rule-feedback {font-weight:580;margin-top:8px}.rule-feedback:empty {display:none}.counterexample {font-size:.91rem;margin:5px 0 7px;padding:8px 10px;background:#fff2df;border-left:3px solid #c57d2a}.result[aria-pressed=true] {border-color:#6f8782;box-shadow:inset 3px 0 #668079}
+[data-tone=error],.error {color:#963518} [data-tone=good],.good {color:#05664f}
+.routes {margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:9px 11px}.route-help {font-size:.87rem;color:var(--sub);margin:4px 0 8px}
+.branch {border-top:1px solid var(--line);padding:8px 0}.branch[data-active=true] {background:#e5f4ed;box-shadow:inset 3px 0 var(--teal);padding-left:7px}
+.branch-head,.add,.commands,.actions {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.branch-head {justify-content:space-between;font-size:.84rem}.branch-head button,.add button:last-child {font-size:.78rem;min-height:31px;padding:4px 7px}.add button {min-width:31px;min-height:32px;padding:2px 7px}
+.commands {min-height:24px;margin:4px 0;color:var(--sub);font-size:.83rem}.command {background:#f0f3ed;border-radius:4px;padding:1px 5px;color:var(--ink)}
+.command[data-step=done] {background:#b4dfcf}.command[data-step=next] {outline:2px solid #c78031}
+.actions {gap:6px}.actions button {font-size:.88rem}.actions .primary {background:var(--teal);color:white;border-color:var(--teal)}
+.status {display:block;margin:10px 0 0;padding:10px 11px;border-radius:7px;background:#f2f5ef;font-size:.9rem}
+.results {display:grid;gap:4px;margin-top:8px}.results:empty {display:none}.result {font-weight:500;min-height:32px;text-align:left;font-size:.83rem}
+.import {margin-top:15px;padding:11px 16px}.import summary {width:fit-content}.import label {display:block;font-weight:600}.import textarea {width:100%;min-height:105px;border:1px solid var(--line);border-radius:7px;padding:8px;font-family:ui-monospace,monospace}
+[hidden] {display:none!important}
+@media(max-width:780px){main{width:min(100% - 20px,560px);padding-top:15px}.layout{grid-template-columns:1fr}.panel{padding:14px}.mark{width:42px;height:42px;font-size:27px}.cell{aspect-ratio:1.4}.rule-fields select{font-size:16px}}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <p class="eyebrow">Информатика · 7–9 классы</p>
-    <h1>Лабиринт условий</h1>
-    <p>Соберите алгоритм для робота и проверьте его в разных ситуациях.</p>
-  </header>
-  <nav id="levels" aria-label="Уровни"></nav>
-  <div class="layout">
-    <section class="panel" aria-labelledby="level-title">
-      <h2 id="level-title"></h2>
-      <p class="caption" id="task"></p>
-      <div class="scenario">
-        <label for="case">Ситуация</label>
-        <select id="case"></select>
-      </div>
-      <div class="board" id="board" role="img"></div>
-      <p class="legend"><span>С — старт</span><span>В — выход</span><span>О — открытые ворота</span><span>З — закрытые ворота</span></p>
-      <details class="text-map"><summary>Текстовая карта</summary><pre id="board-text"></pre></details>
-      <output class="status" id="status" role="status" aria-live="polite"></output>
-    </section>
-    <section class="panel" aria-labelledby="editor-title">
-      <h2 id="editor-title">Алгоритм робота</h2>
-      <p class="caption">Добавляйте команды стрелками в нужную ветвь.</p>
-      <p class="condition"><strong>ЕСЛИ</strong><span id="condition"></span></p>
-      <div id="branches"></div>
-      <div class="actions">
-        <button id="step" class="primary" type="button">Шаг</button>
-        <button id="run" type="button">Пройти ситуацию</button>
-        <button id="check" type="button">Проверить все</button>
-        <button id="reset" type="button">Сбросить робота</button>
-      </div>
-      <div class="results" id="results" aria-label="Результаты по ситуациям"></div>
-    </section>
-  </div>
-  <details>
-    <summary>Свой уровень</summary>
-    <p class="caption">Вставьте JSON с полями row1–row5 или двумя картами в cases. Подставьте пример GigaChat, чтобы увидеть формат. Карта использует символы #, точку, S, G, O и X.</p>
-    <label for="custom">Данные уровня</label>
-    <textarea id="custom" spellcheck="false"></textarea>
-    <div class="actions">
-      <button id="example" type="button">Подставить пример GigaChat</button>
-      <button id="load" type="button">Загрузить уровень</button>
-    </div>
-    <p id="import-status" role="status"></p>
-  </details>
+<header><span class="mark" aria-hidden="true">⑂</span><div><h1>Лабиринт условий</h1><p>Научите робота решать, когда можно идти прямо.</p></div></header>
+<nav id="levels" aria-label="Выбор учебного уровня"></nav>
+<div class="layout">
+<section class="panel" aria-labelledby="level-title">
+<h2 id="level-title"></h2><p class="caption" id="task"></p>
+<div class="scenario" id="scenario"><label for="case">Ситуация</label><select id="case"></select></div>
+<div id="sensors" role="group" aria-label="Изменить исходные данные" hidden>
+<button type="button" class="sensor" id="key"></button><button type="button" class="sensor" id="power"></button></div>
+<div class="board" id="board" role="img"></div>
+<p class="legend"><span>⚑ Выход</span><span><i class="swatch" style="background:#527362"></i>Стена</span><span id="gate-legend"></span></p>
+<details class="text-map"><summary>Текстовая карта</summary><pre id="board-text"></pre></details>
+</section>
+<section class="panel" aria-labelledby="editor-title">
+<h2 id="editor-title">Правило робота</h2><p class="caption" id="challenge"></p>
+<div class="rule-box">
+<div class="rule-fields"><b>ЕСЛИ</b><select id="first" aria-label="Первый признак"></select>
+<select id="operator" aria-label="Логическая связка"><option value="">без связки</option><option value="and">И</option><option value="or">ИЛИ</option></select>
+<select id="second" aria-label="Второй признак"></select></div>
+<p id="meaning"></p><button id="rule-check" type="button">Проверить условие</button>
+</div>
+<p id="rule-feedback" class="rule-feedback" role="status"></p>
+<p id="counterexample" class="counterexample" hidden></p>
+<div class="results" id="results" aria-label="Проверенные ситуации"></div>
+<details class="routes" id="routes"><summary>Маршруты ТО и ИНАЧЕ</summary><p class="route-help" id="route-help"></p><div id="branches"></div></details>
+<div class="actions">
+<button id="check" class="primary" type="button">Проверить все</button><button id="step" type="button">Шаг</button>
+<button id="run" type="button">Пройти ситуацию</button><button id="reset" type="button">На старт</button></div>
+<output class="status" id="status" role="status"></output>
+</section></div>
+<details class="import"><summary>Свой уровень</summary><p class="caption">Загрузите карту GigaChat и придумайте правило для новой карты. Можно вставить свой JSON с полями row1–row5 или двумя картами в cases.</p>
+<label for="custom">Данные уровня</label><textarea id="custom" spellcheck="false"></textarea>
+<div class="actions"><button id="example" type="button">Подставить пример GigaChat</button><button id="load" type="button">Загрузить уровень</button></div><p id="import-status" role="status"></p></details>
 </main>
 <script>
 "use strict";
@@ -178,10 +95,21 @@ const directions = {
   down: { x: 0, y: 1, icon: "↓", label: "вниз" },
   left: { x: -1, y: 0, icon: "←", label: "влево" }
 };
-const conditions = {
-  clear: "клетка справа свободна",
-  gate: "ворота открыты",
-  both: "есть ключ И включено питание"
+const sensors = {
+  clear: { label: "справа свободно", read: (s, p) => walkable(getTile(s.map, p.x + 1, p.y)) },
+  blocked: { label: "справа стена", read: (s, p) => getTile(s.map, p.x + 1, p.y) === "#" },
+  left: { label: "слева свободно", read: (s, p) => walkable(getTile(s.map, p.x - 1, p.y)) },
+  gate: { label: "ворота открыты", read: s => s.map.some(row => row.includes("O")) },
+  shut: { label: "ворота закрыты", read: s => s.map.some(row => row.includes("X")) },
+  key: { label: "есть ключ", read: s => s.key },
+  power: { label: "питание включено", read: s => s.power },
+  noKey: { label: "ключа нет", read: s => !s.key },
+  noPower: { label: "питание выключено", read: s => !s.power }
+};
+const sensorChoices = {
+  clear: ["left", "blocked", "clear"],
+  gate: ["clear", "shut", "gate"],
+  both: ["key", "power", "noKey", "noPower"]
 };
 const branchTitles = { yes: "ТО · условие истинно", no: "ИНАЧЕ · условие ложно" };
 const branchNames = { yes: "ветвь «то»", no: "ветвь «иначе»" };
@@ -189,7 +117,7 @@ const courseLevels = [
   {
     title: "Стена впереди",
     condition: "clear",
-    task: "Если клетка справа свободна, доведите робота до выхода. Если там стена, он должен остаться на старте.",
+    task: "Робот должен попасть к флажку, если соседняя клетка справа свободна. Если там стена, он ждёт на старте. Сравните две ситуации на карте.",
     cases: [
       { name: "Путь свободен", map: ["#######", "#.....#", "#..S.G#", "#.....#", "#######"] },
       { name: "Справа стена", map: ["#######", "#.....#", "#..S#G#", "#.....#", "#######"] }
@@ -198,7 +126,7 @@ const courseLevels = [
   {
     title: "Ворота и обход",
     condition: "gate",
-    task: "Используйте короткий путь через открытые ворота и обход при закрытых. Решение должно пройти обе проверки.",
+    task: "До флажка два пути. Открытые ворота нужно пройти насквозь, закрытые обойти снизу. Переключите ситуацию и найдите, что изменилось.",
     cases: [
       { name: "Ворота открыты", map: ["#########", "#..###..#", "#S..O..G#", "#.......#", "#########"] },
       { name: "Ворота закрыты", map: ["#########", "#..###..#", "#S..X..G#", "#.......#", "#########"] }
@@ -207,7 +135,7 @@ const courseLevels = [
   {
     title: "Ключ и питание",
     condition: "both",
-    task: "Ворота открываются, когда есть ключ и включено питание. Проверьте четыре сочетания. При закрытых воротах используйте обход.",
+    task: "У робота в рюкзаке может быть ключ. Замку также нужно питание. Нажимайте на ключ и питание, чтобы увидеть, когда ворота открываются.",
     cases: [
       { name: "Ключ есть, питание включено", key: true, power: true },
       { name: "Ключ есть, питание выключено", key: true, power: false },
@@ -225,13 +153,19 @@ const cellNames = {
 };
 const get = id => document.getElementById(id);
 const maxCommands = 20;
-const states = courseLevels.map(() => newEditor());
+const states = courseLevels.map(newEditor);
 let levelIndex = 0;
 let caseIndex = 0;
 let execution;
 
-function newEditor() {
-  return { commands: { yes: [], no: [] }, results: [] };
+function newEditor(level) {
+  const commands = { yes: [], no: [] };
+  if (level.condition === "clear") commands.yes = ["right", "right"];
+  if (level.condition === "both") {
+    commands.yes = Array(6).fill("right");
+    commands.no = ["up", ...Array(6).fill("right"), "down"];
+  }
+  return { commands, rule: { first: "", operator: "", second: "" }, results: [], resultKind: "", feedback: "" };
 }
 
 function getTile(map, x, y) {
@@ -258,27 +192,53 @@ function editor() {
   return states[levelIndex];
 }
 
-function ruleValue(condition, situation, start) {
-  if (condition === "clear") return walkable(getTile(situation.map, start.x + 1, start.y));
-  if (condition === "gate") return situation.map.some(row => row.includes("O"));
-  return situation.key && situation.power;
+function readRule(rule, situation, start) {
+  if (!rule.first || (rule.operator && !rule.second)) return null;
+  const first = sensors[rule.first].read(situation, start);
+  if (!rule.operator) return { value: first, trace: sensors[rule.first].label + " = " + truth(first) };
+  const second = sensors[rule.second].read(situation, start);
+  const and = rule.operator === "and";
+  return {
+    value: and ? first && second : first || second,
+    trace: truth(first) + (and ? " И " : " ИЛИ ") + truth(second)
+  };
 }
 
-function createExecution(level, situation, program) {
+function truth(value) { return value ? "да" : "нет"; }
+
+function createExecution(level, situation, state) {
   const start = locate(situation.map, "S");
-  const branch = ruleValue(level.condition, situation, start) ? "yes" : "no";
+  const rule = readRule(state.rule, situation, start);
+  const isClear = level.condition === "clear";
+  const expected = isClear ? sensors.clear.read(situation, start) : sensors.gate.read(situation);
+  const branch = rule?.value ? "yes" : "no";
   return {
-    situation, position: start, history: [start], program: program[branch], branch, next: 0,
-    expectWait: level.condition === "clear" && branch === "no",
-    requireGate: level.condition !== "clear" && branch === "yes", usedGate: false,
+    situation, position: start, history: [start], program: state.commands[branch], branch, rule, expected, next: 0,
+    expectWait: isClear && !expected, requireGate: !isClear && expected, usedGate: false,
     started: false, finished: false, passed: false, message: ""
   };
 }
 
+function branchText(value) { return value ? "ТО" : "ИНАЧЕ"; }
+
+function expectedAction(state) {
+  if (currentLevel().condition === "clear") return state.expected ? "идти к флажку" : "остаться на старте";
+  return state.expected ? "идти через ворота" : "выбрать обход";
+}
+
+function mismatch(state) {
+  return state.situation.name + ". " + describeRule(state) + ". По задаче нужно " +
+    expectedAction(state) + " (ветвь " + branchText(state.expected) + ").";
+}
+
+function describeRule(state) {
+  return state.rule.trace + " → " + branchText(state.rule.value);
+}
+
 function finish(state, passed, message) {
   state.finished = true;
-  state.passed = passed;
-  state.message = message;
+  state.passed = passed && state.rule.value === state.expected;
+  state.message = state.rule.value !== state.expected ? mismatch(state) : message;
 }
 
 function takeStep(state) {
@@ -309,6 +269,10 @@ function takeStep(state) {
   state.usedGate ||= tile === "O";
   state.message = `Шаг ${state.next}. Робот пошёл ${direction.label}.`;
   if (tile === "G") {
+    if (state.next !== state.program.length) {
+      finish(state, false, "Робот уже у флажка, а в ветви остались команды. Уберите лишние шаги.");
+      return;
+    }
     const passed = !state.requireGate || state.usedGate;
     finish(state, passed, passed ? "Робот достиг выхода." : "Выход достигнут. В этой ситуации маршрут должен пройти через открытые ворота.");
   } else if (state.next === state.program.length) {
@@ -347,9 +311,20 @@ function renderBoard() {
     if (x === position.x && y === position.y) {
       const robot = document.createElement("span");
       robot.className = "robot";
+      if (situation.key) {
+        const key = document.createElement("span");
+        key.className = "carried";
+        key.textContent = "🔑";
+        robot.append(key);
+      }
       cell.append(robot);
     } else {
-      cell.textContent = { S: "С", G: "В", X: "З", O: "О" }[tile] ?? "";
+      if (tile === "X" || tile === "O" || tile === "G") {
+        const symbol = document.createElement("span");
+        symbol.className = tile === "G" ? "flag" : "gate-icon";
+        if (tile === "G") symbol.textContent = "⚑";
+        cell.append(symbol);
+      } else if (tile === "S") cell.textContent = "С";
     }
     fragment.append(cell);
   }));
@@ -389,17 +364,39 @@ function renderProgress() {
     });
     section.querySelectorAll("[data-command]").forEach(button => { button.disabled = commands.length >= maxCommands; });
   }
-  get("step").disabled = execution.finished;
-  get("run").disabled = execution.finished;
+  const ready = execution.rule !== null;
+  for (const id of ["step", "run"]) get(id).disabled = !ready || execution.finished;
+  for (const id of ["check", "rule-check"]) get(id).disabled = !ready;
+  const situation = execution.situation;
+  if (currentLevel().condition === "both") {
+    for (const [id, label] of [["key", "🔑 Ключ в рюкзаке"], ["power", "ϟ Питание замка"]]) {
+      get(id).setAttribute("aria-pressed", String(situation[id]));
+      get(id).textContent = label + (id === "key" ? (situation.key ? " · есть" : " · нет") : (situation.power ? " · вкл." : " · выкл."));
+    }
+  }
+  get("gate-legend").textContent = currentLevel().condition === "clear" ? "" :
+    sensors.gate.read(situation) ? "▏ ▕ Ворота открыты" : "▥ Ворота закрыты";
+  const selected = editor().results[caseIndex];
+  const counter = get("counterexample");
+  counter.hidden = !selected || selected.pass;
+  counter.textContent = counter.hidden ? "" : selected.detail;
+  get("rule-feedback").textContent = editor().feedback;
+  get("rule-feedback").dataset.tone = editor().results.every(r => r.pass) ? "good" : "error";
   const results = get("results");
   results.replaceChildren();
-  currentLevel().cases.forEach((situation, index) => {
-    const result = editor().results[index];
-    const node = document.createElement("span");
-    node.className = "result";
-    if (result !== undefined) node.classList.add(result ? "good" : "error");
-    node.textContent = `${situation.name}: ${result === undefined ? "—" : result ? "✓ верно" : "× нужна правка"}`;
-    results.append(node);
+  editor().results.forEach((result, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "result " + (result.pass ? "good" : "error");
+    button.setAttribute("aria-pressed", String(caseIndex === index));
+    button.textContent = (result.pass ? "✓ " : "× ") + currentLevel().cases[index].name + " · " +
+      branchText(result.actual) + (result.pass ? "" : " · разобрать");
+    button.onclick = () => {
+      switchCase(index);
+      showStatus(result.detail, result.pass ? "good" : "error");
+      get("results").children[index].focus();
+    };
+    results.append(button);
   });
 }
 
@@ -433,23 +430,25 @@ function buildBranches() {
   }
 }
 
-function resetRobot(message = "Робот на старте. Сначала предскажите, какая ветвь сработает.") {
+function resetRobot(message) {
   const level = currentLevel();
-  execution = createExecution(level, level.cases[caseIndex], editor().commands);
-  showStatus(message);
+  execution = createExecution(level, level.cases[caseIndex], editor());
+  showStatus(message ?? (execution.rule ? "Предскажите ветвь. Нажмите «Шаг», чтобы проверить прогноз." :
+    (editor().rule.first && editor().rule.operator ? "Выберите второй признак для связки." :
+     "Выберите признак для ЕСЛИ. Затем нажмите «Проверить условие».")));
   renderProgress();
 }
 
 function editProgram(branch, updated) {
   editor().commands[branch] = updated;
-  editor().results = [];
+  if (editor().resultKind === "program") clearResults();
   resetRobot();
 }
 
 function updateAfterMove() {
-  if (execution.finished) editor().results[caseIndex] = execution.passed;
-  const explanation = execution.branch === "yes" ? "Условие истинно → ТО." : "Условие ложно → ИНАЧЕ.";
-  showStatus(`${explanation} ${execution.message}`, execution.finished ? execution.passed ? "good" : "error" : "");
+  const explanation = describeRule(execution) + ". ";
+  showStatus(execution.finished && execution.rule.value !== execution.expected ? execution.message : explanation + execution.message,
+    execution.finished ? (execution.passed ? "good" : "error") : "");
   renderProgress();
 }
 
@@ -463,6 +462,7 @@ function renderLevels() {
     button.setAttribute("aria-pressed", String(levelIndex === index));
     button.onclick = () => {
       chooseLevel(index);
+      if (index < 3) history.replaceState(null, "", "#level-" + (index + 1));
       nav.children[index].focus();
     };
     nav.append(button);
@@ -475,7 +475,26 @@ function chooseLevel(index) {
   const level = currentLevel();
   get("level-title").textContent = level.title;
   get("task").textContent = level.task;
-  get("condition").textContent = conditions[level.condition];
+  const compound = level.condition === "both";
+  get("challenge").textContent = compound ? "Составьте условие для прямого пути. Можно взять один признак или соединить два. Маршруты уже заданы." :
+    level.condition === "clear" ? "Какой признак разрешает роботу сделать два шага вправо? Выберите его и испытайте на обеих картах." :
+    "Какой признак разрешает идти через ворота? Сначала испытайте условие, затем задайте стрелками два маршрута.";
+  get("meaning").textContent = level.condition === "clear" ? "ТО пройти к флажку · ИНАЧЕ ждать на старте" :
+    "ТО пройти через ворота · ИНАЧЕ идти в обход";
+  get("route-help").textContent = level.condition === "gate" ? "Добавьте по одной стрелке на каждую клетку пути от старта до флажка." :
+    "Маршруты уже заданы. Их можно разобрать по шагам.";
+  get("routes").open = false;
+  get("scenario").hidden = compound;
+  get("sensors").hidden = !compound;
+  const rule = editor().rule;
+  for (const id of ["first", "second"]) {
+    const options = sensorChoices[level.condition].map(key => new Option(sensors[key].label, key));
+    get(id).replaceChildren(new Option("Признак…", ""), ...options);
+    get(id).value = rule[id];
+  }
+  get("operator").hidden = !compound;
+  get("operator").value = rule.operator;
+  get("second").hidden = !rule.operator;
   const choices = level.cases.map((situation, number) => new Option(situation.name, number));
   get("case").replaceChildren(...choices);
   renderLevels();
@@ -550,12 +569,67 @@ function parseCustom(text) {
   };
 }
 
-get("case").onchange = event => {
-  caseIndex = Number(event.target.value);
+function clearResults() {
+  editor().feedback = "";
+  editor().resultKind = "";
+  editor().results = [];
+}
+
+function switchCase(index) {
+  caseIndex = index;
+  get("case").value = String(index);
   resetRobot();
-};
+}
+
+for (const id of ["first", "operator", "second"]) {
+  get(id).onchange = () => {
+    editor().rule[id] = get(id).value;
+    get("second").hidden = !editor().rule.operator;
+    clearResults();
+    resetRobot();
+  };
+}
+
+for (const id of ["key", "power"]) {
+  get(id).onclick = () => {
+    const next = { ...execution.situation, [id]: !execution.situation[id] };
+    switchCase(currentLevel().cases.findIndex(s => s.key === next.key && s.power === next.power));
+  };
+}
+get("case").onchange = event => switchCase(Number(event.target.value));
+
+function checkCases(kind) {
+  const level = currentLevel();
+  const state = editor();
+  const trials = level.cases.map(s => createExecution(level, s, state));
+  if (kind === "program") trials.forEach(complete);
+  state.resultKind = kind;
+  state.results = trials.map(trial => {
+    const correct = trial.rule.value === trial.expected;
+    const pass = kind === "rule" ? correct : trial.passed;
+    const detail = !correct ? mismatch(trial) : describeRule(trial) + ". " +
+      (kind === "program" ? trial.message : "По задаче нужно " + expectedAction(trial) + ".");
+    return { pass, actual: trial.rule.value, detail };
+  });
+  const failed = state.results.findIndex(r => !r.pass);
+  const count = state.results.filter(r => r.pass).length;
+  state.feedback = (kind === "rule" ? "Условие" : "Весь алгоритм") + ": " + count + " из " + trials.length + ".";
+  if (failed >= 0) caseIndex = failed;
+  execution = trials[caseIndex];
+  get("case").value = String(caseIndex);
+  const routing = kind === "rule" && failed < 0 && level.condition === "gate";
+  if (routing) get("routes").open = true;
+  const success = kind === "program" ? "Уровень пройден. Одно правило работает во всех ситуациях." :
+    routing ? "Условие верно. Заполните маршруты ТО и ИНАЧЕ, затем нажмите «Проверить все»." :
+    "Условие верно. Проверьте, как робот выполнит выбранную ветвь.";
+  showStatus(failed < 0 ? success : state.results[failed].detail, failed < 0 ? "good" : "error");
+  renderProgress();
+}
+
+get("rule-check").onclick = () => checkCases("rule");
 get("step").onclick = () => {
   if (execution.finished) return;
+  get("routes").open = true;
   if (!execution.started) {
     execution.started = true;
     execution.message = "Следующее нажатие выполнит первую команду ветви.";
@@ -566,26 +640,11 @@ get("step").onclick = () => {
   updateAfterMove();
 };
 get("run").onclick = () => {
+  get("routes").open = true;
   complete(execution);
   updateAfterMove();
 };
-get("check").onclick = () => {
-  const level = currentLevel();
-  const outcomes = level.cases.map(situation => complete(createExecution(level, situation, editor().commands)));
-  editor().results = outcomes.map(result => result.passed);
-  const failed = outcomes.findIndex(result => !result.passed);
-  if (failed >= 0) {
-    caseIndex = failed;
-    get("case").value = String(failed);
-  }
-  execution = outcomes[caseIndex];
-  const passed = outcomes.filter(result => result.passed).length;
-  showStatus(failed < 0
-    ? `Уровень пройден. Проверки: ${passed} из ${outcomes.length}.`
-    : `Проверки: ${passed} из ${outcomes.length}. ${execution.situation.name}. ${execution.message}`,
-    failed < 0 ? "good" : "error");
-  renderProgress();
-};
+get("check").onclick = () => checkCases("program");
 get("reset").onclick = () => resetRobot();
 get("example").onclick = () => {
   get("custom").value = JSON.stringify({
@@ -603,10 +662,11 @@ get("load").onclick = () => {
   try {
     const index = 3;
     courseLevels[index] = parseCustom(get("custom").value);
-    states[index] = newEditor();
+    states[index] = newEditor(courseLevels[index]);
     chooseLevel(index);
+    history.replaceState(null, "", location.pathname + location.search);
     status.className = "";
-    status.textContent = "Уровень загружен. Соберите и проверьте маршрут в блоке «Алгоритм робота».";
+    status.textContent = "Карта загружена. Составьте условие и задайте оба маршрута.";
     get("level-title").setAttribute("tabindex", "-1");
     get("level-title").focus();
   } catch (error) {
@@ -615,7 +675,8 @@ get("load").onclick = () => {
   }
 };
 buildBranches();
-chooseLevel(0);
+const linkedLevel = /^#level-([1-3])$/.exec(location.hash);
+chooseLevel(linkedLevel ? Number(linkedLevel[1]) - 1 : 0);
 </script>
 </body>
 </html>
