@@ -52,6 +52,7 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 .add select,.add button {font-size:.86rem;max-width:100%;min-height:35px;padding:4px 7px}.add label {font-size:.8rem;color:var(--sub)}
 .heading-line {font-size:.88rem;font-weight:650;margin-bottom:6px}
 .bearing {position:absolute;left:64%;top:-23%;display:grid;place-items:center;width:1.28em;height:1.28em;background:#133c48;color:white;border:1px solid white;border-radius:50%;line-height:1;font-family:Arial,sans-serif}
+.key-cell {background:#ffe5a4}.key-token {font-size:1.15em}.key-cell .robot + .key-token {position:absolute;left:1px;bottom:0;font-size:.78em}
 .dock-a {background:#bedce9;color:#134458}.dock-b {background:#ffe0ac;color:#60420d}
 .actions {gap:6px}.actions button {font-size:.88rem}.actions .primary {background:var(--teal);color:white;border-color:var(--teal)}
 .status {display:block;margin:10px 0 0;padding:10px 11px;border-radius:7px;background:#f2f5ef;font-size:.9rem}
@@ -68,7 +69,7 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 <div class="layout">
 <section class="panel" aria-labelledby="level-title">
 <h2 id="level-title"></h2><p class="caption" id="task"></p>
-<div class="scenario" id="scenario"><label for="case">Ситуация</label><select id="case"></select></div>
+<div class="scenario" id="scenario"><label for="case">Ситуация</label><select id="case"></select><button id="demo" type="button" hidden>Показать пример</button></div>
 <div id="sensors" role="group" aria-label="Изменить исходные данные" hidden>
 </div>
 <p class="heading-line" id="heading"></p>
@@ -117,6 +118,7 @@ const commands = {
   turnBack: {label: "Разворот 180°", turn: 2},
   left: {label: "Влево по карте", move: true}, right: {label: "Вправо по карте", move: true},
   up: {label: "Вверх по карте", move: true}, down: {label: "Вниз по карте", move: true},
+  pick: {label: "Подобрать ключ"},
   wait: {label: "Ждать на месте"}
 };
 function commandText(command) {
@@ -137,6 +139,8 @@ const sensors = {
   green: { label: "сигнал зелёный", read: s => !s.red },
   box: { label: "в проезде ящик", read: s => s.box },
   noBox: { label: "проезд без ящика", read: s => !s.box },
+  keyAbove: {label: "ключ выше старта", read: (s, p) => locate(s.map, "K").y < p.y},
+  keyBelow: {label: "ключ ниже старта", read: (s, p) => locate(s.map, "K").y > p.y},
   parcelA: {label: "на посылке буква А", read: s => s.dock === "A"},
   parcelB: {label: "на посылке буква Б", read: s => s.dock === "D"}
 };
@@ -164,6 +168,12 @@ const lessons = {
     actions: { direct: "ехать прямо", detour: "ехать в обход" },
     challenge: "Что будет при зелёном сигнале и ящике? Решите сами, что проверять в ЕСЛИ и куда ехать в каждой ветви.",
     controls: {red: ["Сигнал диспетчера", "красный", "зелёный"], box: ["Ящик в проезде", "есть", "нет"]}
+  },
+  pickup: {
+    choices: ["keyAbove", "keyBelow", "clear"],
+    goal: (s, p) => sensors.keyAbove.read(s, p) ? "upper" : "lower",
+    actions: {upper: "забрать ключ в верхней нише и пройти через ворота", lower: "забрать ключ в нижней нише и пройти через ворота"},
+    challenge: "Условие проверяется один раз на старте. Выберите признак, который различает две ниши. В каждой ветви укажите путь к ключу, команду подбора и путь к флажку."
   },
   sorting: {
     choices: ["parcelA", "parcelB", "left"], goal: s => s.dock,
@@ -229,17 +239,28 @@ const courseLevels = [
       name: dock === "A" ? "Посылка А" : "Посылка Б", dock,
       map: ["#######", "#A...D#", "###.###", "###.###", "###S###", "#######"]
     }))
+  },
+  {
+    title: "Ключ от ворот", condition: "pickup",
+    task: "Найдите ключ на карте. На его клетке выполните «Подобрать ключ». Ворота откроются, когда робот с ключом войдёт в них. За воротами флажок.",
+    cases: [true, false].map(above => ({
+      name: above ? "Ключ в верхней нише" : "Ключ в нижней нише",
+      map: ["#########", above ? "#..K#####" : "#...#####", "#S..X..G#", above ? "#...#####" : "#..K#####", "#########"]
+    }))
   }
 ];
+const introIndex = courseLevels.findIndex(level => level.condition === "pickup");
 const builtInCount = courseLevels.length;
 const cellNames = {
   "#": "стена", ".": "свободная клетка", S: "старт", G: "выход",
-  A: "окно А", D: "окно Б", X: "закрытые ворота", O: "открытые ворота", R: "красный сигнал", L: "зелёный сигнал", B: "ящик"
+  K: "ключ на полу", A: "окно А", D: "окно Б", X: "закрытые ворота", O: "открытые ворота", R: "красный сигнал", L: "зелёный сигнал", B: "ящик"
 };
 const get = id => document.getElementById(id);
 const maxCommands = 20;
 const maxPathSteps = 20;
 const states = courseLevels.map(newEditor);
+let demoEditor = null;
+let returnCase = 0;
 let levelIndex = 0;
 let caseIndex = 0;
 let execution;
@@ -255,6 +276,10 @@ function newEditor() {
 
 function getTile(map, x, y) {
   return map[y]?.[x] ?? "#";
+}
+
+function setTile(map, x, y, tile) {
+  map[y] = map[y].slice(0, x) + tile + map[y].slice(x + 1);
 }
 
 function walkable(tile) {
@@ -274,7 +299,7 @@ function currentLevel() {
 }
 
 function editor() {
-  return states[levelIndex];
+  return demoEditor ?? states[levelIndex];
 }
 
 function readRule(rule, situation, start) {
@@ -299,11 +324,12 @@ function createExecution(level, situation, state) {
   const branch = rule?.value ? "yes" : "no";
   const dock = level.condition === "sorting";
   return {
-    situation, position: start, history: [start], program: state.programs[branch], branch, rule, expected,
+    situation, map: situation.map.slice(), hasKey: Boolean(situation.key), keyLock: level.condition === "pickup",
+    position: start, history: [start], program: state.programs[branch], branch, rule, expected,
     next: 0, part: 0, heading: level.startHeading ?? "right", target: dock ? expected : "G",
     finalHeading: dock ? (expected === "A" ? "left" : "right") : null,
     expectedLabel: lesson.actions[expected], expectWait: expected === "wait",
-    requireGate: ["gate", "both"].includes(level.condition) && expected === "direct",
+    requireGate: level.condition === "pickup" || (["gate", "both"].includes(level.condition) && expected === "direct"),
     usedGate: false, requireStraight: level.condition === "warehouse" && expected === "direct",
     started: false, finished: false, passed: false, message: "", failedCommand: null
   };
@@ -323,7 +349,7 @@ function finish(state, passed, message) {
 
 function endProgram(state) {
   if (state.expectWait) return finish(state, true, "Робот дождался на старте.");
-  if (getTile(state.situation.map, state.position.x, state.position.y) !== state.target) {
+  if (getTile(state.map, state.position.x, state.position.y) !== state.target) {
     return finish(state, false, "Команды закончились. По заданию нужно " + state.expectedLabel + ".");
   }
   if (state.finalHeading && state.heading !== state.finalHeading) {
@@ -354,8 +380,14 @@ function takeStep(state) {
     const direction = directions[course];
     const x = state.position.x + direction.x;
     const y = state.position.y + direction.y;
-    const tile = getTile(state.situation.map, x, y);
+    let tile = getTile(state.map, x, y);
     const step = "Шаг " + (state.part + 1) + " из " + command.count + ". ";
+    const unlock = state.keyLock && tile === "X";
+    if (unlock) {
+      if (!state.hasKey) return reject(step + "Ворота заперты. Сначала дойдите до ключа и выполните «Подобрать ключ».");
+      tile = "O";
+      setTile(state.map, x, y, tile);
+    }
     if (!walkable(tile)) {
       const obstacles = {X:"Ворота закрыты.", R:"Горит красный сигнал.", B:"На пути ящик."};
       return reject(step + (obstacles[tile] ?? "На пути стена."));
@@ -364,7 +396,15 @@ function takeStep(state) {
     state.position = {x, y};
     state.history.push(state.position);
     state.usedGate ||= tile === "O";
-    state.message = prefix + step + "Робот идёт " + direction.label + ".";
+    state.message = prefix + step + (unlock ? "Робот открыл ворота ключом и вошёл в проём." :
+      tile === "K" ? "Робот на клетке с ключом. Теперь его можно подобрать." : "Робот идёт " + direction.label + ".");
+  } else if (command.kind === "pick") {
+    const {x, y} = state.position;
+    if (state.hasKey) return reject("Ключ уже в рюкзаке.");
+    if (getTile(state.map, x, y) !== "K") return reject("Здесь нет ключа. Встаньте на клетку с ключом.");
+    state.hasKey = true;
+    setTile(state.map, x, y, ".");
+    state.message = prefix + "Робот подобрал ключ. Он в рюкзаке.";
   } else if (spec.turn) {
     state.heading = compass[(headingIndex + spec.turn + 4) % 4];
     state.message = prefix + "Робот повернулся на месте и смотрит " + directions[state.heading].label + ".";
@@ -378,7 +418,7 @@ function takeStep(state) {
   }
   if (state.next === state.program.length) {
     endProgram(state);
-  } else if (state.target === "G" && getTile(state.situation.map, state.position.x, state.position.y) === "G") {
+  } else if (state.target === "G" && getTile(state.map, state.position.x, state.position.y) === "G") {
     state.failedCommand = state.part ? state.next : state.next - 1;
     finish(state, false, prefix + "Флажок уже достигнут, но остались шаги или команды. Проверьте длину маршрута.");
   }
@@ -408,12 +448,13 @@ function trackMotion(animation) {
 function renderBoard(previous) {
   const board = get("board");
   const { position, history, situation } = execution;
-  const map = situation.map;
+  const map = execution.map;
   const size = map[0].length;
   const target = locate(map, execution.target);
   const bearing = directions[execution.heading];
   get("heading").textContent = "Робот смотрит " + bearing.label + " " + bearing.icon;
   get("goal-legend").textContent = execution.finalHeading ? "А и Б · окна выдачи" : "⚑ Выход";
+  if (execution.keyLock) get("heading").textContent += execution.hasKey ? " · Ключ в рюкзаке" : " · Рюкзак пуст";
   board.style.setProperty("--columns", size);
   board.setAttribute("aria-label", `Карта ${size} на ${map.length}. Робот: строка ${position.y + 1}, столбец ${position.x + 1}. Цель: строка ${target.y + 1}, столбец ${target.x + 1}. Робот смотрит ${bearing.label}. ${situation.name}.`);
   const fragment = document.createDocumentFragment();
@@ -422,7 +463,7 @@ function renderBoard(previous) {
     cell.className = "cell";
     cell.title = `Строка ${y + 1}, столбец ${x + 1}: ${cellNames[tile]}`;
     cell.setAttribute("aria-hidden", "true");
-    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open", R: "signal-stop", L: "signal-go", B: "crate", A:"dock-a", D:"dock-b" }[tile];
+    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open", R: "signal-stop", L: "signal-go", B: "crate", A:"dock-a", D:"dock-b", K:"key-cell" }[tile];
     if (variant) cell.classList.add(variant);
     if (history.some(point => point.x === x && point.y === y)) cell.classList.add("trail");
     if (x === position.x && y === position.y) {
@@ -432,10 +473,10 @@ function renderBoard(previous) {
       arrow.className = "bearing";
       arrow.textContent = bearing.icon;
       robot.append(arrow);
-      if (situation.key || situation.dock) {
+      if (execution.hasKey || situation.dock) {
         const key = document.createElement("span");
         key.className = "carried";
-        key.textContent = situation.key ? "🔑" : situation.dock === "A" ? "А" : "Б";
+        key.textContent = execution.hasKey ? "🔑" : situation.dock === "A" ? "А" : "Б";
         robot.append(key);
       }
       cell.append(robot);
@@ -451,6 +492,12 @@ function renderBoard(previous) {
         symbol.textContent = { R: "×", L: "↑", B: "⊠" }[tile];
         cell.append(symbol);
       } else cell.textContent = {S: "С", A: "А", D: "Б"}[tile] ?? "";
+    }
+    if (tile === "K") {
+      const token = document.createElement("span");
+      token.className = "key-token";
+      token.textContent = "🔑";
+      cell.append(token);
     }
     fragment.append(cell);
   }));
@@ -495,6 +542,8 @@ function renderProgress(previous) {
     const program = state.programs[branch];
     const selected = state.selected[branch];
     const sequence = section.querySelector(".commands");
+    section.hidden = Boolean(demoEditor) && branch === "no";
+    section.querySelector(".add").hidden = Boolean(demoEditor);
     section.dataset.active = execution.started && execution.branch === branch;
     sequence.replaceChildren();
     if (!program.length) sequence.textContent = "Добавьте первую команду.";
@@ -502,6 +551,7 @@ function renderProgress(previous) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "command";
+      button.disabled = Boolean(demoEditor);
       button.textContent = (index + 1) + ". " + commandText(op);
       button.setAttribute("aria-pressed", String(selected === index));
       if (section.dataset.active === "true") {
@@ -544,6 +594,8 @@ function renderProgress(previous) {
   const legend = get("gate-legend");
   if (condition === "warehouse") {
     legend.textContent = (situation.red ? "× Красный сигнал" : "↑ Зелёный сигнал") + (situation.box ? " · ⊠ Ящик" : " · Проезд без ящика");
+  } else if (execution.keyLock) {
+    legend.textContent = "🔑 Ключ · " + (execution.usedGate ? "Ворота открыты" : "Ворота закрыты");
   } else {
     legend.textContent = ["clear", "sorting"].includes(condition) ? "" :
       sensors.gate.read(situation) ? "▏ ▕ Ворота открыты" : "▥ Ворота закрыты";
@@ -585,7 +637,6 @@ function buildBranches() {
       <button type="button" data-cancel>Отмена</button></div>`;
     const kind = section.querySelector("[data-kind]");
     const count = section.querySelector("[data-count]");
-    for (const [key, spec] of Object.entries(commands)) kind.add(new Option(spec.label, key));
     for (let n = 1; n <= 20; n++) count.add(new Option(String(n), n));
     kind.onchange = () => { section.querySelector("[data-distance]").hidden = !commands[kind.value].move; };
     section.querySelector("[data-save]").onclick = () => {
@@ -649,30 +700,40 @@ function updateAfterMove(previous) {
 function renderLevels() {
   const nav = get("levels");
   nav.replaceChildren();
-  courseLevels.forEach((level, index) => {
+  const indices = [introIndex, ...courseLevels.map((_, i) => i).filter(i => i !== introIndex)];
+  for (const index of indices) {
+    const level = courseLevels[index];
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = index < builtInCount ? `${index + 1} · ${level.title}` : level.title;
+    button.textContent = index === introIndex ? "Старт · " + level.title : index < builtInCount ? `${index + 1} · ${level.title}` : level.title;
     button.setAttribute("aria-pressed", String(levelIndex === index));
     button.onclick = () => {
       chooseLevel(index);
       if (index < builtInCount) history.replaceState(null, "", "#level-" + (index + 1));
-      nav.children[index].focus();
+      nav.querySelector('[aria-pressed="true"]').focus();
     };
     nav.append(button);
-  });
+  }
 }
 
-function chooseLevel(index) {
+function chooseLevel(index, selectedCase = 0, example = null) {
   levelIndex = index;
-  caseIndex = 0;
+  caseIndex = selectedCase;
+  demoEditor = example;
   const level = currentLevel();
   get("level-title").textContent = level.title;
   get("task").textContent = level.task;
   const lesson = lessons[level.condition];
   const compound = Boolean(lesson.controls);
-  get("challenge").textContent = lesson.challenge;
+  get("demo").hidden = index !== introIndex;
+  get("demo").textContent = example ? "К своему решению" : "Показать пример";
+  get("case").disabled = Boolean(example);
+  get("first").disabled = Boolean(example);
+  get("check").hidden = get("rule-check").hidden = Boolean(example);
+  get("challenge").textContent = example ? "Показан маршрут к верхнему ключу. Нажмите «К своему решению», чтобы написать обе ветви." : lesson.challenge;
   for (const branch of ["yes", "no"]) {
+    const options = Object.entries(commands).filter(([key]) => key !== "pick" || index === introIndex);
+    get(branch).querySelector("[data-kind]").replaceChildren(...options.map(([key, spec]) => new Option(spec.label, key)));
     editor().selected[branch] = null;
     delete get(branch).dataset.formKey;
   }
@@ -701,6 +762,7 @@ function chooseLevel(index) {
   get("second").hidden = !rule.operator;
   const choices = level.cases.map((situation, number) => new Option(situation.name, number));
   get("case").replaceChildren(...choices);
+  get("case").value = String(caseIndex);
   renderLevels();
   resetRobot();
 }
@@ -825,13 +887,29 @@ function checkCases(kind) {
   renderProgress();
 }
 
+get("demo").onclick = () => {
+  if (demoEditor) {
+    chooseLevel(introIndex, returnCase);
+    return;
+  }
+  returnCase = caseIndex;
+  const example = newEditor();
+  example.rule.first = "keyAbove";
+  example.programs.yes = [
+    {kind: "forward", count: 2}, {kind: "up", count: 1}, {kind: "pick", count: 1},
+    {kind: "down", count: 1}, {kind: "forward", count: 4}
+  ];
+  chooseLevel(introIndex, 0, example);
+  get("run").click();
+};
+
 get("rule-check").onclick = () => checkCases("rule");
 function showNextStep() {
   if (movement || execution.finished) return;
   const previous = {position: execution.position, heading: execution.heading};
   if (!execution.started) {
     execution.started = true;
-    execution.message = execution.program.length ? "Следующая команда начнёт движение робота." :
+    execution.message = execution.program.length ? "Следующим шагом робот выполнит первую команду." :
       "В этой ветви ещё нет команд.";
   } else {
     takeStep(execution);
@@ -873,8 +951,8 @@ get("load").onclick = () => {
 buildBranches();
 function openLinkedLevel() {
   const match = /^#level-([1-9][0-9]*)$/.exec(location.hash);
-  const number = match ? Number(match[1]) : 1;
-  chooseLevel(number <= builtInCount ? number - 1 : 0);
+  const number = match ? Number(match[1]) : 0;
+  chooseLevel(number >= 1 && number <= builtInCount ? number - 1 : introIndex);
 }
 window.addEventListener("hashchange", openLinkedLevel);
 openLinkedLevel();
