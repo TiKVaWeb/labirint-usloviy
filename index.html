@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабиринт условий — тренажёр по информатике</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #eaf2ff;
+    background: #0b1323;
+    --surface: #142137;
+    --edge: #2e405d;
+    --muted: #afc0d8;
+    --mint: #79e2c1;
+    --amber: #ffca7a;
+    --danger: #ff9e9f;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  main { width: min(1136px, 100% - 40px); margin: 0 auto; padding: 32px 0 40px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.9rem, 5vw, 3.25rem); letter-spacing: -.045em; line-height: 1.12; }
+  h2 { font-size: 1.15rem; letter-spacing: -.014em; }
+  header p { color: var(--muted); margin-top: 7px; }
+  .eyebrow { color: var(--mint); font-size: .82rem; font-weight: 700; margin-bottom: 6px; }
+  button, select, textarea { font: inherit; }
+  button, select {
+    background: #1a2b45; color: inherit; border: 1px solid var(--edge);
+    border-radius: 9px; min-height: 42px; padding: 7px 12px;
+  }
+  button { cursor: pointer; font-weight: 650; }
+  button:not(:disabled):hover, select:hover { background: #263b5b; }
+  button:disabled { opacity: .48; cursor: default; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 18px; }
+  nav button[aria-pressed="true"] { background: #183a36; border-color: #58bb9c; color: var(--mint); }
+  .layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 15px; align-items: start; }
+  .panel, details { background: var(--surface); border: 1px solid var(--edge); border-radius: 15px; }
+  .panel { padding: 17px; min-width: 0; }
+  .caption { color: var(--muted); font-size: .92rem; margin: 3px 0 12px; }
+  .scenario { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; margin-bottom: 12px; }
+  .scenario label { font-size: .9rem; font-weight: 700; }
+  .scenario select { flex: 1 1 14rem; min-width: 0; }
+  .board {
+    display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 3px; padding: 6px; border-radius: 10px; background: #0c1628;
+  }
+  .cell {
+    display: grid; place-items: center; aspect-ratio: 1.23; min-width: 0;
+    border-radius: 4px; border: 1px solid #304b66; background: #192c43;
+    color: #c8d9ec; font-weight: 750; font-size: clamp(.63rem, 2.2vw, 1.15rem);
+  }
+  .wall { background: repeating-linear-gradient(135deg, #2b3d58 0 5px, #253650 5px 10px); border-color: #3b5270; }
+  .trail { background: #234742; border-color: #396e62; }
+  .start { outline: 1px dashed #8babc8; outline-offset: -4px; }
+  .goal { color: var(--mint); background: #163c36; border-color: #579a86; }
+  .closed { background: #55362c; color: var(--amber); border-color: #af7852; }
+  .open { background: #183b42; color: #9ee4ef; border-color: #579aa4; }
+  .robot {
+    width: 71%; max-width: 34px; aspect-ratio: 1.3; border-radius: 23%; position: relative;
+    background: var(--mint); border: 2px solid #c3ffe8; box-shadow: 0 0 10px #79e2c144;
+  }
+  .robot::before {
+    content: ""; position: absolute; left: 24%; top: 27%; width: 15%; aspect-ratio: 1;
+    border-radius: 50%; background: #102c32; box-shadow: .63em 0 #102c32;
+    font-size: clamp(.28rem, 1.4vw, .85rem);
+  }
+  .robot::after {
+    content: ""; position: absolute; width: 35%; left: 32%; top: 65%; height: 2px;
+    border-radius: 2px; background: #1c4c50;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 13px; font-size: .82rem; color: var(--muted); margin-top: 9px; }
+  .status {
+    display: block; min-height: 49px; margin-top: 10px; border-radius: 8px;
+    background: #0e192b; padding: 8px 10px; color: #e2ebfc; font-size: .9rem;
+  }
+  .status[data-tone="good"], .result.good { color: var(--mint); }
+  .status[data-tone="error"], .result.error, .error { color: var(--danger); }
+  .condition {
+    margin: 10px 0; border: 1px solid #557596; background: #192d47; border-radius: 9px;
+    padding: 8px 11px; font-weight: 650;
+  }
+  .condition strong { color: #9bd4ff; margin-right: 7px; }
+  .branch { border: 1px solid var(--edge); background: #101c2f; border-radius: 10px; padding: 9px; margin-top: 8px; }
+  .branch[data-active="true"] { border-color: #72c4ae; }
+  .branch-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .branch-head b { font-size: .9rem; }
+  .branch-head button { font-size: .8rem; min-height: 34px; padding: 4px 8px; }
+  .commands { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 29px; margin: 4px 0; }
+  .command {
+    border-radius: 6px; display: inline-grid; place-items: center; min-width: 27px;
+    border: 1px solid #546c8e; background: #243854; color: #e8f5ff; font-weight: 750;
+  }
+  .command[data-step="done"] { background: #20483f; border-color: #559d89; }
+  .command[data-step="next"] { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .empty { color: var(--muted); font-size: .82rem; }
+  .add { display: flex; gap: 5px; flex-wrap: wrap; }
+  .add button { min-height: 37px; min-width: 43px; padding: 3px 6px; }
+  .add button:last-child { margin-left: auto; font-size: .82rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  button.primary { color: #0d2926; background: var(--mint); border-color: #a5f5dd; }
+  button.primary:not(:disabled):hover { background: #a0f1d7; }
+  .results { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 10px; }
+  .result { color: var(--muted); font-size: .78rem; }
+  details { margin-top: 15px; padding: 11px 15px; }
+  summary { cursor: pointer; font-weight: 700; }
+  details p { margin: 6px 0; }
+  .text-map { margin-top: 6px; padding: 0; border: 0; background: transparent; font-size: .83rem; }
+  .text-map pre { overflow: auto; border-radius: 8px; padding: 8px; background: #0e192b; }
+  details label { display: block; margin-top: 8px; }
+  textarea {
+    width: 100%; min-height: 115px; resize: vertical; padding: 8px;
+    background: #0e192b; color: inherit; border: 1px solid var(--edge); border-radius: 8px;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  @media (max-width: 760px) {
+    main { width: min(100% - 24px, 550px); padding-top: 20px; }
+    .layout { grid-template-columns: 1fr; }
+    .panel { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Информатика · 7–9 классы</p>
+    <h1>Лабиринт условий</h1>
+    <p>Соберите алгоритм для робота и проверьте его в разных ситуациях.</p>
+  </header>
+  <nav id="levels" aria-label="Уровни"></nav>
+  <div class="layout">
+    <section class="panel" aria-labelledby="level-title">
+      <h2 id="level-title"></h2>
+      <p class="caption" id="task"></p>
+      <div class="scenario">
+        <label for="case">Ситуация</label>
+        <select id="case"></select>
+      </div>
+      <div class="board" id="board" role="img"></div>
+      <p class="legend"><span>С — старт</span><span>В — выход</span><span>О — открытые ворота</span><span>З — закрытые ворота</span></p>
+      <details class="text-map"><summary>Текстовая карта</summary><pre id="board-text"></pre></details>
+      <output class="status" id="status" role="status" aria-live="polite"></output>
+    </section>
+    <section class="panel" aria-labelledby="editor-title">
+      <h2 id="editor-title">Алгоритм робота</h2>
+      <p class="caption">Добавляйте команды стрелками в нужную ветвь.</p>
+      <p class="condition"><strong>ЕСЛИ</strong><span id="condition"></span></p>
+      <div id="branches"></div>
+      <div class="actions">
+        <button id="step" class="primary" type="button">Шаг</button>
+        <button id="run" type="button">Пройти ситуацию</button>
+        <button id="check" type="button">Проверить все</button>
+        <button id="reset" type="button">Сбросить робота</button>
+      </div>
+      <div class="results" id="results" aria-label="Результаты по ситуациям"></div>
+    </section>
+  </div>
+  <details>
+    <summary>Свой уровень</summary>
+    <p class="caption">Вставьте JSON с полями row1–row5 или двумя картами в cases. Подставьте пример GigaChat, чтобы увидеть формат. Карта использует символы #, точку, S, G, O и X.</p>
+    <label for="custom">Данные уровня</label>
+    <textarea id="custom" spellcheck="false"></textarea>
+    <div class="actions">
+      <button id="example" type="button">Подставить пример GigaChat</button>
+      <button id="load" type="button">Загрузить уровень</button>
+    </div>
+    <p id="import-status" role="status"></p>
+  </details>
+</main>
+<script>
+"use strict";
+
+const directions = {
+  up: { x: 0, y: -1, icon: "↑", label: "вверх" },
+  right: { x: 1, y: 0, icon: "→", label: "вправо" },
+  down: { x: 0, y: 1, icon: "↓", label: "вниз" },
+  left: { x: -1, y: 0, icon: "←", label: "влево" }
+};
+const conditions = {
+  clear: "клетка справа свободна",
+  gate: "ворота открыты",
+  both: "есть ключ И включено питание"
+};
+const branchTitles = { yes: "ТО · условие истинно", no: "ИНАЧЕ · условие ложно" };
+const branchNames = { yes: "ветвь «то»", no: "ветвь «иначе»" };
+const courseLevels = [
+  {
+    title: "Стена впереди",
+    condition: "clear",
+    task: "Если клетка справа свободна, доведите робота до выхода. Если там стена, он должен остаться на старте.",
+    cases: [
+      { name: "Путь свободен", map: ["#######", "#.....#", "#..S.G#", "#.....#", "#######"] },
+      { name: "Справа стена", map: ["#######", "#.....#", "#..S#G#", "#.....#", "#######"] }
+    ]
+  },
+  {
+    title: "Ворота и обход",
+    condition: "gate",
+    task: "Используйте короткий путь через открытые ворота и обход при закрытых. Решение должно пройти обе проверки.",
+    cases: [
+      { name: "Ворота открыты", map: ["#########", "#..###..#", "#S..O..G#", "#.......#", "#########"] },
+      { name: "Ворота закрыты", map: ["#########", "#..###..#", "#S..X..G#", "#.......#", "#########"] }
+    ]
+  },
+  {
+    title: "Ключ и питание",
+    condition: "both",
+    task: "Ворота открываются, когда есть ключ и включено питание. Проверьте четыре сочетания. При закрытых воротах используйте обход.",
+    cases: [
+      { name: "Ключ есть, питание включено", key: true, power: true },
+      { name: "Ключ есть, питание выключено", key: true, power: false },
+      { name: "Ключа нет, питание включено", key: false, power: true },
+      { name: "Ключа нет, питание выключено", key: false, power: false }
+    ].map(situation => ({
+      ...situation,
+      map: ["#########", "#.......#", `#S..${situation.key && situation.power ? "O" : "X"}..G#`, "#..#.#..#", "#########"]
+    }))
+  }
+];
+const cellNames = {
+  "#": "стена", ".": "свободная клетка", S: "старт", G: "выход",
+  X: "закрытые ворота", O: "открытые ворота"
+};
+const get = id => document.getElementById(id);
+const maxCommands = 20;
+const states = courseLevels.map(() => newEditor());
+let levelIndex = 0;
+let caseIndex = 0;
+let execution;
+
+function newEditor() {
+  return { commands: { yes: [], no: [] }, results: [] };
+}
+
+function getTile(map, x, y) {
+  return map[y]?.[x] ?? "#";
+}
+
+function walkable(tile) {
+  return tile !== "#" && tile !== "X";
+}
+
+function locate(map, tile) {
+  for (const [y, row] of map.entries()) {
+    const x = row.indexOf(tile);
+    if (x >= 0) return { x, y };
+  }
+  throw new Error("На карте отсутствует " + tile + ".");
+}
+
+function currentLevel() {
+  return courseLevels[levelIndex];
+}
+
+function editor() {
+  return states[levelIndex];
+}
+
+function ruleValue(condition, situation, start) {
+  if (condition === "clear") return walkable(getTile(situation.map, start.x + 1, start.y));
+  if (condition === "gate") return situation.map.some(row => row.includes("O"));
+  return situation.key && situation.power;
+}
+
+function createExecution(level, situation, program) {
+  const start = locate(situation.map, "S");
+  const branch = ruleValue(level.condition, situation, start) ? "yes" : "no";
+  return {
+    situation, position: start, history: [start], program: program[branch], branch, next: 0,
+    expectWait: level.condition === "clear" && branch === "no",
+    requireGate: level.condition !== "clear" && branch === "yes", usedGate: false,
+    started: false, finished: false, passed: false, message: ""
+  };
+}
+
+function finish(state, passed, message) {
+  state.finished = true;
+  state.passed = passed;
+  state.message = message;
+}
+
+function takeStep(state) {
+  state.started = true;
+  if (state.next === state.program.length) {
+    if (state.expectWait) {
+      finish(state, state.next === 0, state.next === 0 ? "Робот остался на старте." : "Здесь робот должен остаться на старте.");
+    } else {
+      finish(state, false, "Команды закончились. Робот ещё не у выхода.");
+    }
+    return;
+  }
+  const direction = directions[state.program[state.next]];
+  const x = state.position.x + direction.x;
+  const y = state.position.y + direction.y;
+  const tile = getTile(state.situation.map, x, y);
+  if (!walkable(tile)) {
+    finish(state, false, tile === "X" ? "Робот упёрся в закрытые ворота." : "Робот упёрся в стену.");
+    return;
+  }
+  if (state.expectWait) {
+    finish(state, false, "Здесь робот должен остаться на старте.");
+    return;
+  }
+  state.position = { x, y };
+  state.history.push(state.position);
+  state.next += 1;
+  state.usedGate ||= tile === "O";
+  state.message = `Шаг ${state.next}. Робот пошёл ${direction.label}.`;
+  if (tile === "G") {
+    const passed = !state.requireGate || state.usedGate;
+    finish(state, passed, passed ? "Робот достиг выхода." : "Выход достигнут. В этой ситуации маршрут должен пройти через открытые ворота.");
+  } else if (state.next === state.program.length) {
+    finish(state, false, "Команды закончились. Робот ещё не у выхода.");
+  }
+}
+
+function complete(state) {
+  while (!state.finished) takeStep(state);
+  return state;
+}
+
+function showStatus(text, tone = "") {
+  const output = get("status");
+  output.textContent = text;
+  output.dataset.tone = tone;
+}
+
+function renderBoard() {
+  const board = get("board");
+  const { position, history, situation } = execution;
+  const map = situation.map;
+  const size = map[0].length;
+  const target = locate(map, "G");
+  board.style.setProperty("--columns", size);
+  board.setAttribute("aria-label", `Карта ${size} на ${map.length}. Робот: строка ${position.y + 1}, столбец ${position.x + 1}. Выход: строка ${target.y + 1}, столбец ${target.x + 1}. ${situation.name}.`);
+  const fragment = document.createDocumentFragment();
+  map.forEach((row, y) => [...row].forEach((tile, x) => {
+    const cell = document.createElement("span");
+    cell.className = "cell";
+    cell.title = `Строка ${y + 1}, столбец ${x + 1}: ${cellNames[tile]}`;
+    cell.setAttribute("aria-hidden", "true");
+    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open" }[tile];
+    if (variant) cell.classList.add(variant);
+    if (history.some(point => point.x === x && point.y === y)) cell.classList.add("trail");
+    if (x === position.x && y === position.y) {
+      const robot = document.createElement("span");
+      robot.className = "robot";
+      cell.append(robot);
+    } else {
+      cell.textContent = { S: "С", G: "В", X: "З", O: "О" }[tile] ?? "";
+    }
+    fragment.append(cell);
+  }));
+  board.replaceChildren(fragment);
+  get("board-text").textContent = map.map((row, y) => {
+    const cells = [...row].map((tile, x) => x === position.x && y === position.y
+      ? "робот (" + cellNames[tile] + ")" : cellNames[tile]);
+    return `Строка ${y + 1}: ${cells.join(", ")}`;
+  }).join("\n");
+}
+
+function renderProgress() {
+  renderBoard();
+  for (const branch of ["yes", "no"]) {
+    const section = get(branch);
+    const commands = editor().commands[branch];
+    const sequence = section.querySelector(".commands");
+    section.dataset.active = execution.started && execution.branch === branch;
+    sequence.replaceChildren();
+    if (commands.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "Нет команд · робот остаётся на месте";
+      sequence.append(empty);
+    }
+    commands.forEach((key, index) => {
+      const command = document.createElement("span");
+      command.className = "command";
+      command.textContent = directions[key].icon;
+      command.setAttribute("role", "img");
+      command.setAttribute("aria-label", directions[key].label);
+      if (section.dataset.active === "true") {
+        if (index < execution.next) command.dataset.step = "done";
+        else if (index === execution.next && !execution.finished) command.dataset.step = "next";
+      }
+      sequence.append(command);
+    });
+    section.querySelectorAll("[data-command]").forEach(button => { button.disabled = commands.length >= maxCommands; });
+  }
+  get("step").disabled = execution.finished;
+  get("run").disabled = execution.finished;
+  const results = get("results");
+  results.replaceChildren();
+  currentLevel().cases.forEach((situation, index) => {
+    const result = editor().results[index];
+    const node = document.createElement("span");
+    node.className = "result";
+    if (result !== undefined) node.classList.add(result ? "good" : "error");
+    node.textContent = `${situation.name}: ${result === undefined ? "—" : result ? "✓ верно" : "× нужна правка"}`;
+    results.append(node);
+  });
+}
+
+function buildBranches() {
+  for (const [branch, title] of Object.entries(branchTitles)) {
+    const section = document.createElement("section");
+    section.className = "branch";
+    section.id = branch;
+    section.setAttribute("aria-label", branchNames[branch]);
+    section.innerHTML = `<div class="branch-head"><b>${title}</b><button type="button" data-clear>Очистить</button></div>
+      <div class="commands"></div><div class="add"></div>`;
+    section.querySelector("[data-clear]").setAttribute("aria-label", `Очистить ${branchNames[branch]}`);
+    section.querySelector("[data-clear]").onclick = () => editProgram(branch, []);
+    const toolbar = section.querySelector(".add");
+    for (const [key, direction] of Object.entries(directions)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.command = key;
+      button.textContent = direction.icon;
+      button.setAttribute("aria-label", `Добавить команду ${direction.label}, ${branchNames[branch]}`);
+      button.onclick = () => editProgram(branch, [...editor().commands[branch], key]);
+      toolbar.append(button);
+    }
+    const undo = document.createElement("button");
+    undo.type = "button";
+    undo.textContent = "Убрать последнюю";
+    undo.setAttribute("aria-label", `Убрать последнюю команду, ${branchNames[branch]}`);
+    undo.onclick = () => editProgram(branch, editor().commands[branch].slice(0, -1));
+    toolbar.append(undo);
+    get("branches").append(section);
+  }
+}
+
+function resetRobot(message = "Робот на старте. Сначала предскажите, какая ветвь сработает.") {
+  const level = currentLevel();
+  execution = createExecution(level, level.cases[caseIndex], editor().commands);
+  showStatus(message);
+  renderProgress();
+}
+
+function editProgram(branch, updated) {
+  editor().commands[branch] = updated;
+  editor().results = [];
+  resetRobot();
+}
+
+function updateAfterMove() {
+  if (execution.finished) editor().results[caseIndex] = execution.passed;
+  const explanation = execution.branch === "yes" ? "Условие истинно → ТО." : "Условие ложно → ИНАЧЕ.";
+  showStatus(`${explanation} ${execution.message}`, execution.finished ? execution.passed ? "good" : "error" : "");
+  renderProgress();
+}
+
+function renderLevels() {
+  const nav = get("levels");
+  nav.replaceChildren();
+  courseLevels.forEach((level, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = index < 3 ? `${index + 1} · ${level.title}` : level.title;
+    button.setAttribute("aria-pressed", String(levelIndex === index));
+    button.onclick = () => {
+      chooseLevel(index);
+      nav.children[index].focus();
+    };
+    nav.append(button);
+  });
+}
+
+function chooseLevel(index) {
+  levelIndex = index;
+  caseIndex = 0;
+  const level = currentLevel();
+  get("level-title").textContent = level.title;
+  get("task").textContent = level.task;
+  get("condition").textContent = conditions[level.condition];
+  const choices = level.cases.map((situation, number) => new Option(situation.name, number));
+  get("case").replaceChildren(...choices);
+  renderLevels();
+  resetRobot();
+}
+
+function hasPath(map, useGate) {
+  const start = locate(map, "S");
+  const queue = [{ ...start, distance: 0 }];
+  const seen = new Set([`${start.x},${start.y},false`]);
+  for (const current of queue) {
+    if (getTile(map, current.x, current.y) === "G") {
+      if (!useGate || current.passedGate) return true;
+      continue;
+    }
+    if (current.distance >= maxCommands) continue;
+    for (const direction of Object.values(directions)) {
+      const x = current.x + direction.x;
+      const y = current.y + direction.y;
+      const tile = getTile(map, x, y);
+      const passedGate = Boolean(current.passedGate || tile === "O");
+      const key = `${x},${y},${passedGate}`;
+      if (walkable(tile) && !seen.has(key)) {
+        seen.add(key);
+        queue.push({ x, y, passedGate, distance: current.distance + 1 });
+      }
+    }
+  }
+  return false;
+}
+
+function parseCustom(text) {
+  if (text.length > 5000) throw new Error("Слишком большой JSON. Максимум 5000 символов.");
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error("Не удалось прочитать JSON. Проверьте кавычки, скобки и запятые."); }
+  if (!data || typeof data.title !== "string" || !data.title.trim() || data.title.length > 60) {
+    throw new Error("Укажите название уровня в поле title (до 60 символов).");
+  }
+  const rows = Array.from({ length: 5 }, (_, index) => data[`row${index + 1}`]);
+  const maps = rows.every(row => typeof row === "string")
+    ? [{ map: rows }, { map: rows.map(row => row.replace("O", "X")) }]
+    : data.cases;
+  if (!Array.isArray(maps) || maps.length !== 2) {
+    throw new Error("Укажите строки row1–row5 или две ситуации в cases.");
+  }
+  const cases = maps.map((situation, index) => {
+    if (!situation || !Array.isArray(situation.map) || situation.map.length < 4 || situation.map.length > 9) {
+      throw new Error(`Ситуация ${index + 1}: нужно от 4 до 9 строк карты.`);
+    }
+    const map = situation.map;
+    if (map.some(row => typeof row !== "string" || !/^[#.SGOX]{5,11}$/.test(row) || row.length !== map[0].length)) {
+      throw new Error(`Ситуация ${index + 1}: строки должны иметь одинаковую длину от 5 до 11 клеток и допустимые символы.`);
+    }
+    const flat = map.join("");
+    const gate = index === 0 ? "O" : "X";
+    if (["S", "G", gate].some(tile => flat.split(tile).length !== 2) || flat.includes(index === 0 ? "X" : "O")) {
+      throw new Error(`Ситуация ${index + 1}: требуется один старт S, один выход G и одни ворота ${gate}.`);
+    }
+    const name = index === 0 ? "Ворота открыты" : "Ворота закрыты";
+    return { name, map };
+  });
+  if (cases[0].map.join("\n").replace("O", "X") !== cases[1].map.join("\n")) {
+    throw new Error("Между ситуациями меняется только состояние одних и тех же ворот.");
+  }
+  if (!hasPath(cases[0].map, true) || !hasPath(cases[1].map, false)) {
+    throw new Error("Проверьте проходимость. Нужны маршрут через открытые ворота и обход закрытых ворот, каждый до 20 шагов.");
+  }
+  return {
+    title: data.title.trim(), condition: "gate",
+    task: "Дойдите до выхода через открытые ворота. Когда ворота закрыты, найдите обход.",
+    cases
+  };
+}
+
+get("case").onchange = event => {
+  caseIndex = Number(event.target.value);
+  resetRobot();
+};
+get("step").onclick = () => {
+  if (execution.finished) return;
+  if (!execution.started) {
+    execution.started = true;
+    execution.message = "Следующее нажатие выполнит первую команду ветви.";
+    updateAfterMove();
+    return;
+  }
+  takeStep(execution);
+  updateAfterMove();
+};
+get("run").onclick = () => {
+  complete(execution);
+  updateAfterMove();
+};
+get("check").onclick = () => {
+  const level = currentLevel();
+  const outcomes = level.cases.map(situation => complete(createExecution(level, situation, editor().commands)));
+  editor().results = outcomes.map(result => result.passed);
+  const failed = outcomes.findIndex(result => !result.passed);
+  if (failed >= 0) {
+    caseIndex = failed;
+    get("case").value = String(failed);
+  }
+  execution = outcomes[caseIndex];
+  const passed = outcomes.filter(result => result.passed).length;
+  showStatus(failed < 0
+    ? `Уровень пройден. Проверки: ${passed} из ${outcomes.length}.`
+    : `Проверки: ${passed} из ${outcomes.length}. ${execution.situation.name}. ${execution.message}`,
+    failed < 0 ? "good" : "error");
+  renderProgress();
+};
+get("reset").onclick = () => resetRobot();
+get("example").onclick = () => {
+  get("custom").value = JSON.stringify({
+    "row1": "#########",
+    "row2": "#S..O..G#",
+    "row3": "#.......#",
+    "row4": "#.#.#.#.#",
+    "row5": "#########",
+    "title": "Открытый лабиринт для 8 класса"
+  }, null, 2);
+  get("import-status").textContent = "Карта GigaChat подставлена. Загрузите её или измените данные.";
+};
+get("load").onclick = () => {
+  const status = get("import-status");
+  try {
+    const index = 3;
+    courseLevels[index] = parseCustom(get("custom").value);
+    states[index] = newEditor();
+    chooseLevel(index);
+    status.className = "";
+    status.textContent = "Уровень загружен. Соберите и проверьте маршрут в блоке «Алгоритм робота».";
+    get("level-title").setAttribute("tabindex", "-1");
+    get("level-title").focus();
+  } catch (error) {
+    status.className = "error";
+    status.textContent = error.message;
+  }
+};
+buildBranches();
+chooseLevel(0);
+</script>
+</body>
+</html>
