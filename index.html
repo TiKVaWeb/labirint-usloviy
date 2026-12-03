@@ -17,7 +17,7 @@ nav {display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 14px} nav button {border-
 .panel,.import {background:#fff;border:1px solid var(--line);border-radius:17px;min-width:0;padding:19px}
 .caption {color:var(--sub);margin:4px 0 14px;font-size:.95rem}
 .scenario {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
-.scenario label {font-weight:650;font-size:.88rem} #case {max-width:100%} #sensors {display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+.branch-choice {display:flex;align-items:center;gap:8px;margin-top:8px}.branch-choice label {width:50px;color:#075b4b;font-size:.86rem;font-weight:700}.branch-choice select {max-width:100%;min-width:0;font-size:.94rem}.scenario label {font-weight:650;font-size:.88rem} #case {max-width:100%} #sensors {display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
 .sensor {display:inline-flex;align-items:center;gap:7px;background:#fafbf8;font-size:.9rem}.sensor[aria-pressed=true] {background:#fff3d8;border-color:#c89e4a}
 .board {display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:3px;padding:8px;background:#bacdc1;border:1px solid #acbfb3;border-radius:11px}
 .cell {position:relative;display:grid;place-items:center;aspect-ratio:1.27;min-width:0;background:#f3f5e8;border-radius:4px;color:#0f654d;font-weight:800;font-size:clamp(.65rem,2vw,1.25rem)}
@@ -26,6 +26,10 @@ nav {display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 14px} nav button {border-
 .start {outline:1px dashed #829981;outline-offset:-4px}.goal {background:#c6ebcd}.open {background:#d6efdf}.closed {background:#ffdfaf}
 .gate-icon {display:block;width:60%;height:62%;border-left:3px solid #257d61;border-right:3px solid #257d61}
 .closed .gate-icon {border-color:#945a20;background:repeating-linear-gradient(90deg,transparent 0 18%,#995921 19% 30%,transparent 31% 37%);border-top:3px solid #945a20}
+.signal-stop,.signal-go {background:#e2ecdf}
+.beacon {display:grid;place-items:center;width:61%;height:72%;max-width:31px;background:#233b3d;color:#fff;border-radius:6px;font-size:clamp(.65rem,1.4vw,1.1rem);line-height:1}
+.signal-stop .beacon {color:#ffd7ca;border:3px solid #b6422e}.signal-go .beacon {color:#bcf9d3;border:3px solid #36855e}
+.crate {background:#f2dec0}.crate-icon {display:grid;place-items:center;width:67%;height:72%;color:#905027;background:#e8b478;border:2px solid #905027;border-radius:3px;font-size:1.04em}
 .flag {font:700 clamp(14px,2.4vw,28px)/1 sans-serif;color:#006349}.robot {width:64%;height:60%;position:relative;display:grid;place-items:center;border:2px solid #7e4c1b;border-radius:28% 28% 35% 35%;background:#ffbc63;box-shadow:0 2px 0 #976836;font-size:clamp(8px,1.3vw,16px)}
 .robot::before {content:"";width:64%;height:46%;border-radius:5px;background:radial-gradient(circle at 29% 50%,#97ebd3 0 10%,transparent 13%),radial-gradient(circle at 70% 50%,#97ebd3 0 10%,transparent 13%),#173b3f}
 .carried {position:absolute;right:-33%;bottom:-27%;font-size:clamp(9px,1.35vw,16px);line-height:1;background:#ffedc5;border-radius:50%;padding:1px}
@@ -53,25 +57,28 @@ summary {cursor:pointer;font-weight:650} .text-map {font-size:.79rem;color:var(-
 </head>
 <body>
 <main>
-<header><span class="mark" aria-hidden="true">⑂</span><div><h1>Лабиринт условий</h1><p>Научите робота решать, когда можно идти прямо.</p></div></header>
+<header><span class="mark" aria-hidden="true">⑂</span><div><h1>Лабиринт условий</h1><p>Научите робота решать, когда идти прямо, а когда нужен обход.</p></div></header>
 <nav id="levels" aria-label="Выбор учебного уровня"></nav>
 <div class="layout">
 <section class="panel" aria-labelledby="level-title">
 <h2 id="level-title"></h2><p class="caption" id="task"></p>
 <div class="scenario" id="scenario"><label for="case">Ситуация</label><select id="case"></select></div>
 <div id="sensors" role="group" aria-label="Изменить исходные данные" hidden>
-<button type="button" class="sensor" id="key"></button><button type="button" class="sensor" id="power"></button></div>
+</div>
 <div class="board" id="board" role="img"></div>
 <p class="legend"><span>⚑ Выход</span><span><i class="swatch" style="background:#527362"></i>Стена</span><span id="gate-legend"></span></p>
 <details class="text-map"><summary>Текстовая карта</summary><pre id="board-text"></pre></details>
 </section>
 <section class="panel" aria-labelledby="editor-title">
-<h2 id="editor-title">Правило робота</h2><p class="caption" id="challenge"></p>
+<h2 id="editor-title">Правило робота</h2>
+<p class="caption" id="challenge"></p>
 <div class="rule-box">
 <div class="rule-fields"><b>ЕСЛИ</b><select id="first" aria-label="Первый признак"></select>
 <select id="operator" aria-label="Логическая связка"><option value="">без связки</option><option value="and">И</option><option value="or">ИЛИ</option></select>
 <select id="second" aria-label="Второй признак"></select></div>
-<p id="meaning"></p><button id="rule-check" type="button">Проверить условие</button>
+<div class="branch-choice"><label for="then-action">ТО</label><select id="then-action" aria-label="Действие после ТО"></select></div>
+<div class="branch-choice"><label for="else-action">ИНАЧЕ</label><select id="else-action" aria-label="Действие после ИНАЧЕ"></select></div>
+<button id="rule-check" type="button">Проверить правило</button>
 </div>
 <p id="rule-feedback" class="rule-feedback" role="status"></p>
 <p id="counterexample" class="counterexample" hidden></p>
@@ -104,12 +111,44 @@ const sensors = {
   key: { label: "есть ключ", read: s => s.key },
   power: { label: "питание включено", read: s => s.power },
   noKey: { label: "ключа нет", read: s => !s.key },
-  noPower: { label: "питание выключено", read: s => !s.power }
+  noPower: { label: "питание выключено", read: s => !s.power },
+  red: { label: "сигнал красный", read: s => s.red },
+  green: { label: "сигнал зелёный", read: s => !s.red },
+  box: { label: "в проезде ящик", read: s => s.box },
+  noBox: { label: "проезд без ящика", read: s => !s.box }
 };
-const sensorChoices = {
-  clear: ["left", "blocked", "clear"],
-  gate: ["clear", "shut", "gate"],
-  both: ["key", "power", "noKey", "noPower"]
+const straight = Array(6).fill("right");
+const gateActions = { direct: "проехать через ворота", detour: "ехать в обход" };
+const gateGoal = s => sensors.gate.read(s) ? "direct" : "detour";
+const lessons = {
+  clear: {
+    choices: ["left", "blocked", "clear"],
+    goal: (s, p) => sensors.clear.read(s, p) ? "direct" : "wait",
+    actions: { direct: "идти к флажку", wait: "остаться на старте" }, routes: { direct: ["right", "right"], wait: [] },
+    challenge: "Выберите, что проверить на старте. Задайте роботу действия для обоих ответов: «да» и «нет»."
+  },
+  gate: {
+    choices: ["clear", "shut", "gate"], goal: gateGoal, actions: gateActions,
+    challenge: "Сформулируйте проверку и выберите два действия. Сначала испытайте правило, затем проложите маршруты стрелками."
+  },
+  both: {
+    choices: ["key", "power", "noKey", "noPower"], goal: gateGoal, actions: gateActions,
+    routes: { direct: straight, detour: ["up", ...straight, "down"] },
+    challenge: "Как робот решит, какой путь выбрать? Соберите условие из показаний датчиков и назначьте действие каждой ветви.",
+    controls: {key: ["🔑 Ключ в рюкзаке", "есть", "нет"], power: ["ϟ Питание замка", "вкл.", "выкл."]}
+  },
+  warehouse: {
+    choices: ["red", "box", "green", "noBox"], goal: s => s.red || s.box ? "detour" : "direct",
+    actions: { direct: "ехать прямо", detour: "ехать в обход" },
+    routes: { direct: straight, detour: ["down", ...straight, "up"] },
+    challenge: "Что будет при зелёном сигнале и ящике? Решите сами, что проверять в ЕСЛИ и куда ехать в каждой ветви.",
+    controls: {red: ["Сигнал диспетчера", "красный", "зелёный"], box: ["Ящик в проезде", "есть", "нет"]}
+  }
+};
+
+const generatedMap = {
+  row1: "#########", row2: "#S..O..G#", row3: "#.......#", row4: "#.#.#.#.#", row5: "#########",
+  title: "Открытый лабиринт для 8 класса"
 };
 const branchTitles = { yes: "ТО · условие истинно", no: "ИНАЧЕ · условие ложно" };
 const branchNames = { yes: "ветвь «то»", no: "ветвь «иначе»" };
@@ -145,11 +184,23 @@ const courseLevels = [
       ...situation,
       map: ["#########", "#.......#", `#S..${situation.key && situation.power ? "O" : "X"}..G#`, "#..#.#..#", "#########"]
     }))
+  },
+  {
+    title: "Складской проезд",
+    condition: "warehouse",
+    task: "Робот доставляет груз к флажку. Красный сигнал закрывает прямой проезд даже при свободном пути. Ящик перекрывает его и при зелёном. Нижний коридор всегда свободен.",
+    cases: [[false, true], [true, false], [true, true], [false, false]].map(([red, box]) => ({
+      red, box,
+      name: (red ? "Красный" : "Зелёный") + (box ? ", есть ящик" : ", без ящика"),
+      map: [generatedMap.row1, generatedMap.row2.replace("O.", (red ? "R" : "L") + (box ? "B" : ".")),
+        generatedMap.row3, generatedMap.row4, generatedMap.row5]
+    }))
   }
 ];
+const builtInCount = courseLevels.length;
 const cellNames = {
   "#": "стена", ".": "свободная клетка", S: "старт", G: "выход",
-  X: "закрытые ворота", O: "открытые ворота"
+  X: "закрытые ворота", O: "открытые ворота", R: "красный сигнал", L: "зелёный сигнал", B: "ящик"
 };
 const get = id => document.getElementById(id);
 const maxCommands = 20;
@@ -159,13 +210,9 @@ let caseIndex = 0;
 let execution;
 
 function newEditor(level) {
-  const commands = { yes: [], no: [] };
-  if (level.condition === "clear") commands.yes = ["right", "right"];
-  if (level.condition === "both") {
-    commands.yes = Array(6).fill("right");
-    commands.no = ["up", ...Array(6).fill("right"), "down"];
-  }
-  return { commands, rule: { first: "", operator: "", second: "" }, results: [], resultKind: "", feedback: "" };
+  const lesson = lessons[level.condition];
+  const routes = Object.fromEntries(Object.keys(lesson.actions).map(key => [key, [...(lesson.routes?.[key] ?? [])]]));
+  return { routes, actions: { yes: "", no: "" }, rule: { first: "", operator: "", second: "" }, results: [], resultKind: "", feedback: "" };
 }
 
 function getTile(map, x, y) {
@@ -173,7 +220,7 @@ function getTile(map, x, y) {
 }
 
 function walkable(tile) {
-  return tile !== "#" && tile !== "X";
+  return !["#", "X", "R", "B"].includes(tile);
 }
 
 function locate(map, tile) {
@@ -206,39 +253,41 @@ function readRule(rule, situation, start) {
 
 function truth(value) { return value ? "да" : "нет"; }
 
+function branchRoute(state, branch) {
+  return state.routes[state.actions[branch]] ?? [];
+}
+
 function createExecution(level, situation, state) {
   const start = locate(situation.map, "S");
   const rule = readRule(state.rule, situation, start);
-  const isClear = level.condition === "clear";
-  const expected = isClear ? sensors.clear.read(situation, start) : sensors.gate.read(situation);
+  const lesson = lessons[level.condition];
+  const expected = lesson.goal(situation, start);
   const branch = rule?.value ? "yes" : "no";
+  const action = state.actions[branch];
   return {
-    situation, position: start, history: [start], program: state.commands[branch], branch, rule, expected, next: 0,
-    expectWait: isClear && !expected, requireGate: !isClear && expected, usedGate: false,
+    situation, position: start, history: [start], program: branchRoute(state, branch), branch, rule, expected, action, next: 0,
+    label: lesson.actions[action], expectedLabel: lesson.actions[expected],
+    expectWait: expected === "wait", requireGate: ["gate", "both"].includes(level.condition) && expected === "direct",
+    usedGate: false, requireStraight: level.condition === "warehouse" && expected === "direct",
     started: false, finished: false, passed: false, message: ""
   };
 }
 
 function branchText(value) { return value ? "ТО" : "ИНАЧЕ"; }
 
-function expectedAction(state) {
-  if (currentLevel().condition === "clear") return state.expected ? "идти к флажку" : "остаться на старте";
-  return state.expected ? "идти через ворота" : "выбрать обход";
-}
-
 function mismatch(state) {
   return state.situation.name + ". " + describeRule(state) + ". По задаче нужно " +
-    expectedAction(state) + " (ветвь " + branchText(state.expected) + ").";
+    state.expectedLabel + ".";
 }
 
 function describeRule(state) {
-  return state.rule.trace + " → " + branchText(state.rule.value);
+  return state.rule.trace + " → " + branchText(state.rule.value) + " → " + state.label;
 }
 
 function finish(state, passed, message) {
   state.finished = true;
-  state.passed = passed && state.rule.value === state.expected;
-  state.message = state.rule.value !== state.expected ? mismatch(state) : message;
+  state.passed = passed && state.action === state.expected;
+  state.message = state.action !== state.expected ? mismatch(state) : message;
 }
 
 function takeStep(state) {
@@ -256,7 +305,12 @@ function takeStep(state) {
   const y = state.position.y + direction.y;
   const tile = getTile(state.situation.map, x, y);
   if (!walkable(tile)) {
-    finish(state, false, tile === "X" ? "Робот упёрся в закрытые ворота." : "Робот упёрся в стену.");
+    const obstacle = { X: "Робот упёрся в закрытые ворота.", R: "Прямой проезд закрыт красным сигналом.", B: "Проезд загорожен ящиком." };
+    finish(state, false, obstacle[tile] ?? "Робот упёрся в стену.");
+    return;
+  }
+  if (state.requireStraight && direction !== directions.right) {
+    finish(state, false, "Зелёный сигнал и свободный проезд. В этой ситуации нужен прямой маршрут.");
     return;
   }
   if (state.expectWait) {
@@ -305,7 +359,7 @@ function renderBoard() {
     cell.className = "cell";
     cell.title = `Строка ${y + 1}, столбец ${x + 1}: ${cellNames[tile]}`;
     cell.setAttribute("aria-hidden", "true");
-    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open" }[tile];
+    const variant = { "#": "wall", S: "start", G: "goal", X: "closed", O: "open", R: "signal-stop", L: "signal-go", B: "crate" }[tile];
     if (variant) cell.classList.add(variant);
     if (history.some(point => point.x === x && point.y === y)) cell.classList.add("trail");
     if (x === position.x && y === position.y) {
@@ -324,6 +378,11 @@ function renderBoard() {
         symbol.className = tile === "G" ? "flag" : "gate-icon";
         if (tile === "G") symbol.textContent = "⚑";
         cell.append(symbol);
+      } else if (["R", "L", "B"].includes(tile)) {
+        const symbol = document.createElement("span");
+        symbol.className = tile === "B" ? "crate-icon" : "beacon";
+        symbol.textContent = { R: "×", L: "↑", B: "⊠" }[tile];
+        cell.append(symbol);
       } else if (tile === "S") cell.textContent = "С";
     }
     fragment.append(cell);
@@ -340,14 +399,21 @@ function renderProgress() {
   renderBoard();
   for (const branch of ["yes", "no"]) {
     const section = get(branch);
-    const commands = editor().commands[branch];
+    const state = editor();
+    const lesson = lessons[currentLevel().condition];
+    const action = state.actions[branch];
+    const commands = branchRoute(state, branch);
+    section.querySelector(".branch-head b").textContent = (branch === "yes" ? "ТО" : "ИНАЧЕ") + (action ? " · " + lesson.actions[action] : "");
+    const editable = Boolean(action) && !lesson.routes;
+    section.querySelector(".add").hidden = !editable;
+    section.querySelector("[data-clear]").hidden = !editable;
     const sequence = section.querySelector(".commands");
     section.dataset.active = execution.started && execution.branch === branch;
     sequence.replaceChildren();
     if (commands.length === 0) {
       const empty = document.createElement("span");
       empty.className = "empty";
-      empty.textContent = "Нет команд · робот остаётся на месте";
+      empty.textContent = !action ? "Выберите действие в правиле." : action === "wait" ? "Робот ждёт на стартовой клетке." : "Добавьте шаги маршрута.";
       sequence.append(empty);
     }
     commands.forEach((key, index) => {
@@ -364,18 +430,23 @@ function renderProgress() {
     });
     section.querySelectorAll("[data-command]").forEach(button => { button.disabled = commands.length >= maxCommands; });
   }
-  const ready = execution.rule !== null;
+  const ready = Boolean(execution.rule && editor().actions.yes && editor().actions.no);
   for (const id of ["step", "run"]) get(id).disabled = !ready || execution.finished;
   for (const id of ["check", "rule-check"]) get(id).disabled = !ready;
   const situation = execution.situation;
-  if (currentLevel().condition === "both") {
-    for (const [id, label] of [["key", "🔑 Ключ в рюкзаке"], ["power", "ϟ Питание замка"]]) {
-      get(id).setAttribute("aria-pressed", String(situation[id]));
-      get(id).textContent = label + (id === "key" ? (situation.key ? " · есть" : " · нет") : (situation.power ? " · вкл." : " · выкл."));
-    }
+  const condition = currentLevel().condition;
+  const controls = lessons[condition].controls ?? {};
+  for (const [id, [label, on, off]] of Object.entries(controls)) {
+    get(id).setAttribute("aria-pressed", String(situation[id]));
+    get(id).textContent = label + " · " + (situation[id] ? on : off);
   }
-  get("gate-legend").textContent = currentLevel().condition === "clear" ? "" :
-    sensors.gate.read(situation) ? "▏ ▕ Ворота открыты" : "▥ Ворота закрыты";
+  const legend = get("gate-legend");
+  if (condition === "warehouse") {
+    legend.textContent = (situation.red ? "× Красный сигнал" : "↑ Зелёный сигнал") + (situation.box ? " · ⊠ Ящик" : " · Проезд без ящика");
+  } else {
+    legend.textContent = condition === "clear" ? "" :
+      sensors.gate.read(situation) ? "▏ ▕ Ворота открыты" : "▥ Ворота закрыты";
+  }
   const selected = editor().results[caseIndex];
   const counter = get("counterexample");
   counter.hidden = !selected || selected.pass;
@@ -390,7 +461,7 @@ function renderProgress() {
     button.className = "result " + (result.pass ? "good" : "error");
     button.setAttribute("aria-pressed", String(caseIndex === index));
     button.textContent = (result.pass ? "✓ " : "× ") + currentLevel().cases[index].name + " · " +
-      branchText(result.actual) + (result.pass ? "" : " · разобрать");
+      branchText(result.actual) + " → " + result.label + (result.pass ? "" : " · разобрать");
     button.onclick = () => {
       switchCase(index);
       showStatus(result.detail, result.pass ? "good" : "error");
@@ -417,14 +488,14 @@ function buildBranches() {
       button.dataset.command = key;
       button.textContent = direction.icon;
       button.setAttribute("aria-label", `Добавить команду ${direction.label}, ${branchNames[branch]}`);
-      button.onclick = () => editProgram(branch, [...editor().commands[branch], key]);
+      button.onclick = () => editProgram(branch, [...branchRoute(editor(), branch), key]);
       toolbar.append(button);
     }
     const undo = document.createElement("button");
     undo.type = "button";
     undo.textContent = "Убрать последнюю";
     undo.setAttribute("aria-label", `Убрать последнюю команду, ${branchNames[branch]}`);
-    undo.onclick = () => editProgram(branch, editor().commands[branch].slice(0, -1));
+    undo.onclick = () => editProgram(branch, branchRoute(editor(), branch).slice(0, -1));
     toolbar.append(undo);
     get("branches").append(section);
   }
@@ -433,21 +504,25 @@ function buildBranches() {
 function resetRobot(message) {
   const level = currentLevel();
   execution = createExecution(level, level.cases[caseIndex], editor());
-  showStatus(message ?? (execution.rule ? "Предскажите ветвь. Нажмите «Шаг», чтобы проверить прогноз." :
-    (editor().rule.first && editor().rule.operator ? "Выберите второй признак для связки." :
-     "Выберите признак для ЕСЛИ. Затем нажмите «Проверить условие».")));
+  let prompt = "Предскажите действие робота. Нажмите «Шаг», чтобы проверить прогноз.";
+  if (!execution.rule) {
+    prompt = editor().rule.first && editor().rule.operator ? "Выберите второй признак для связки." : "С чего начнётся ваше правило? Заполните строку ЕСЛИ.";
+  } else if (!editor().actions.yes || !editor().actions.no) {
+    prompt = "Назначьте действие для каждой ветви: ТО и ИНАЧЕ.";
+  }
+  showStatus(message ?? prompt);
   renderProgress();
 }
 
 function editProgram(branch, updated) {
-  editor().commands[branch] = updated;
+  editor().routes[editor().actions[branch]] = updated;
   if (editor().resultKind === "program") clearResults();
   resetRobot();
 }
 
 function updateAfterMove() {
   const explanation = describeRule(execution) + ". ";
-  showStatus(execution.finished && execution.rule.value !== execution.expected ? execution.message : explanation + execution.message,
+  showStatus(execution.finished && execution.action !== execution.expected ? execution.message : explanation + execution.message,
     execution.finished ? (execution.passed ? "good" : "error") : "");
   renderProgress();
 }
@@ -458,11 +533,11 @@ function renderLevels() {
   courseLevels.forEach((level, index) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = index < 3 ? `${index + 1} · ${level.title}` : level.title;
+    button.textContent = index < builtInCount ? `${index + 1} · ${level.title}` : level.title;
     button.setAttribute("aria-pressed", String(levelIndex === index));
     button.onclick = () => {
       chooseLevel(index);
-      if (index < 3) history.replaceState(null, "", "#level-" + (index + 1));
+      if (index < builtInCount) history.replaceState(null, "", "#level-" + (index + 1));
       nav.children[index].focus();
     };
     nav.append(button);
@@ -475,20 +550,40 @@ function chooseLevel(index) {
   const level = currentLevel();
   get("level-title").textContent = level.title;
   get("task").textContent = level.task;
-  const compound = level.condition === "both";
-  get("challenge").textContent = compound ? "Составьте условие для прямого пути. Можно взять один признак или соединить два. Маршруты уже заданы." :
-    level.condition === "clear" ? "Какой признак разрешает роботу сделать два шага вправо? Выберите его и испытайте на обеих картах." :
-    "Какой признак разрешает идти через ворота? Сначала испытайте условие, затем задайте стрелками два маршрута.";
-  get("meaning").textContent = level.condition === "clear" ? "ТО пройти к флажку · ИНАЧЕ ждать на старте" :
-    "ТО пройти через ворота · ИНАЧЕ идти в обход";
-  get("route-help").textContent = level.condition === "gate" ? "Добавьте по одной стрелке на каждую клетку пути от старта до флажка." :
-    "Маршруты уже заданы. Их можно разобрать по шагам.";
+  const lesson = lessons[level.condition];
+  const compound = Boolean(lesson.controls);
+  get("challenge").textContent = lesson.challenge;
+  for (const [id, branch] of [["then-action", "yes"], ["else-action", "no"]]) {
+    const select = get(id);
+    const options = Object.entries(lesson.actions).map(([key, label]) => new Option(label, key));
+    select.replaceChildren(new Option("Выберите действие…", ""), ...options);
+    select.value = editor().actions[branch];
+    select.onchange = () => {
+      editor().actions[branch] = select.value;
+      clearResults();
+      resetRobot();
+    };
+  }
+  const controlIds = Object.keys(lesson.controls ?? {});
+  get("sensors").replaceChildren(...controlIds.map(id => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sensor";
+    button.id = id;
+    button.onclick = () => {
+      const current = level.cases[caseIndex];
+      switchCase(level.cases.findIndex(s => controlIds.every(key => s[key] === (key === id ? !current[key] : current[key]))));
+    };
+    return button;
+  }));
+  get("route-help").textContent = level.condition === "gate" ? "Задайте стрелками путь для каждого выбранного действия. Один шаг ведёт в соседнюю клетку." :
+    "Робот выполняет выбранные вами действия по этим маршрутам. Кнопка «Шаг» показывает движение по клеткам.";
   get("routes").open = false;
   get("scenario").hidden = compound;
   get("sensors").hidden = !compound;
   const rule = editor().rule;
   for (const id of ["first", "second"]) {
-    const options = sensorChoices[level.condition].map(key => new Option(sensors[key].label, key));
+    const options = lesson.choices.map(key => new Option(sensors[key].label, key));
     get(id).replaceChildren(new Option("Признак…", ""), ...options);
     get(id).value = rule[id];
   }
@@ -590,12 +685,6 @@ for (const id of ["first", "operator", "second"]) {
   };
 }
 
-for (const id of ["key", "power"]) {
-  get(id).onclick = () => {
-    const next = { ...execution.situation, [id]: !execution.situation[id] };
-    switchCase(currentLevel().cases.findIndex(s => s.key === next.key && s.power === next.power));
-  };
-}
 get("case").onchange = event => switchCase(Number(event.target.value));
 
 function checkCases(kind) {
@@ -605,23 +694,23 @@ function checkCases(kind) {
   if (kind === "program") trials.forEach(complete);
   state.resultKind = kind;
   state.results = trials.map(trial => {
-    const correct = trial.rule.value === trial.expected;
+    const correct = trial.action === trial.expected;
     const pass = kind === "rule" ? correct : trial.passed;
     const detail = !correct ? mismatch(trial) : describeRule(trial) + ". " +
-      (kind === "program" ? trial.message : "По задаче нужно " + expectedAction(trial) + ".");
-    return { pass, actual: trial.rule.value, detail };
+      (kind === "program" ? trial.message : "По задаче нужно " + trial.expectedLabel + ".");
+    return { pass, actual: trial.rule.value, label: trial.label, detail };
   });
   const failed = state.results.findIndex(r => !r.pass);
   const count = state.results.filter(r => r.pass).length;
-  state.feedback = (kind === "rule" ? "Условие" : "Весь алгоритм") + ": " + count + " из " + trials.length + ".";
+  state.feedback = (kind === "rule" ? "Правило" : "Весь алгоритм") + ": " + count + " из " + trials.length + ".";
   if (failed >= 0) caseIndex = failed;
   execution = trials[caseIndex];
   get("case").value = String(caseIndex);
   const routing = kind === "rule" && failed < 0 && level.condition === "gate";
   if (routing) get("routes").open = true;
   const success = kind === "program" ? "Уровень пройден. Одно правило работает во всех ситуациях." :
-    routing ? "Условие верно. Заполните маршруты ТО и ИНАЧЕ, затем нажмите «Проверить все»." :
-    "Условие верно. Проверьте, как робот выполнит выбранную ветвь.";
+    routing ? "Правило верно. Заполните маршруты ТО и ИНАЧЕ, затем нажмите «Проверить все»." :
+    "Правило верно. Проверьте, как робот выполнит выбранную ветвь.";
   showStatus(failed < 0 ? success : state.results[failed].detail, failed < 0 ? "good" : "error");
   renderProgress();
 }
@@ -633,7 +722,7 @@ get("step").onclick = () => {
   if (!execution.started) {
     execution.started = true;
     execution.message = execution.program.length ? "Следующее нажатие выполнит первую команду ветви." :
-      execution.expectWait && execution.branch === "no" ? "Ветвь пуста. Робот останется на старте." :
+      execution.action === "wait" ? "Ветвь пуста. Робот останется на старте." :
       "В этой ветви ещё нет команд.";
     updateAfterMove();
     return;
@@ -649,20 +738,13 @@ get("run").onclick = () => {
 get("check").onclick = () => checkCases("program");
 get("reset").onclick = () => resetRobot();
 get("example").onclick = () => {
-  get("custom").value = JSON.stringify({
-    "row1": "#########",
-    "row2": "#S..O..G#",
-    "row3": "#.......#",
-    "row4": "#.#.#.#.#",
-    "row5": "#########",
-    "title": "Открытый лабиринт для 8 класса"
-  }, null, 2);
+  get("custom").value = JSON.stringify(generatedMap, null, 2);
   get("import-status").textContent = "Карта GigaChat подставлена. Загрузите её или измените данные.";
 };
 get("load").onclick = () => {
   const status = get("import-status");
   try {
-    const index = 3;
+    const index = builtInCount;
     courseLevels[index] = parseCustom(get("custom").value);
     states[index] = newEditor(courseLevels[index]);
     chooseLevel(index);
@@ -678,8 +760,9 @@ get("load").onclick = () => {
 };
 buildBranches();
 function openLinkedLevel() {
-  const match = /^#level-([1-3])$/.exec(location.hash);
-  chooseLevel(match ? Number(match[1]) - 1 : 0);
+  const match = /^#level-([1-9][0-9]*)$/.exec(location.hash);
+  const number = match ? Number(match[1]) : 1;
+  chooseLevel(number <= builtInCount ? number - 1 : 0);
 }
 window.addEventListener("hashchange", openLinkedLevel);
 openLinkedLevel();
